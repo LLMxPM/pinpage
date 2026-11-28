@@ -69,15 +69,15 @@ fn apply_on_ui(window: &WebviewWindow, pin: &PinConfig) -> Result<(), AppMessage
         } else if !desired_parent.is_null() {
             desktop::set_parent(hwnd, desired_parent)?;
         }
-        window
-            .set_size(LogicalSize::new(pin.width, pin.height))
-            .map_err(|error| AppMessage::new("errors.windowApplyFailed").detail(error))?;
         let position = super::position(window)?;
         desktop::place(
             hwnd,
             pin.x.unwrap_or(position.x),
             pin.y.unwrap_or(position.y),
         )?;
+        window
+            .set_size(LogicalSize::new(pin.width, pin.height))
+            .map_err(|error| AppMessage::new("errors.windowApplyFailed").detail(error))?;
         let scale = window
             .scale_factor()
             .map_err(|error| AppMessage::new("errors.windowApplyFailed").detail(error))?;

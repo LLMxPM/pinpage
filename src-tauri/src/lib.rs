@@ -1,4 +1,9 @@
 // 功能：装配应用状态、本地资源协议、托盘及会话恢复。
+// 库单测不是 Cargo 的集成测试目标，需显式链接 Tauri 生成的 Common Controls 6 清单。
+#[cfg(all(test, windows, target_env = "msvc"))]
+#[link(name = "resource", kind = "static", modifiers = "-bundle")]
+extern "C" {}
+
 mod automation;
 mod commands;
 mod content;
@@ -101,6 +106,7 @@ pub fn run() {
             tray::create(app.handle())?;
             let settings = app.state::<AppState>().settings.lock().unwrap().clone();
             platform::start(app.handle());
+            windows::geometry::start(app.handle());
             // 系统监控共享采样器：所有页面读同一份缓存，退出标记置位后结束。
             host::start_sampler(app.handle());
             // 托盘启动适用于已有会话，也便于独立采样内容窗口的资源开销。

@@ -15,6 +15,7 @@ import type {
 } from '../../types';
 
 const props = defineProps<{
+  screens?: import('../../types').ScreenInfo[];
   pin: PinConfig;
   capabilities: PlatformCapabilities;
   busy: boolean;
@@ -38,7 +39,7 @@ const windowFailed = ref(false);
 const windowSettings = ref<InstanceType<typeof PinWindowSettings> | null>(null);
 /// 底栏与自动保存说明共用一行，展示已生效的实际几何，避免表单高度随输入抖动。
 const actualGeometry = computed(() =>
-  t('ui.pinSettings.unappliedGeometry', {
+  t(windowUnapplied.value ? 'ui.pinSettings.unappliedGeometry' : 'ui.pinSettings.actualGeometry', {
     width: Math.round(props.pin.width),
     height: Math.round(props.pin.height),
     x: props.pin.x ?? '—',
@@ -111,6 +112,7 @@ function close() {
         v-show="tab === 'window'"
         ref="windowSettings"
         :pin="pin"
+        :screens="screens"
         :capabilities="capabilities"
         :open="open"
         :apply="applyWindow"
@@ -169,7 +171,9 @@ function close() {
               >
                 {{ t('ui.pinSettings.undoWindow') }}
               </button>
-              <span class="footer-note">{{ t('ui.pinSettings.footerWindow') }}</span>
+              <span class="footer-note">{{
+                pin.placement?.monitorId ? actualGeometry : t('ui.pinSettings.footerWindow')
+              }}</span>
             </template>
           </template>
         </div>

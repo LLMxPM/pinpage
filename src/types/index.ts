@@ -29,7 +29,23 @@ export type PageSource = { kind: 'url'; url: string } | { kind: 'bundled'; entry
 export type SourceInput =
   { kind: 'url'; address: string } | { kind: 'import'; ticket: string; entry: string };
 
+/// 设备标识为空时使用虚拟桌面绝对坐标，逻辑边距以窗口外框为准。
+export interface Placement {
+  monitorId: string;
+  fromRight: boolean;
+  fromBottom: boolean;
+  marginX: number;
+  marginY: number;
+}
+export interface ScreenInfo {
+  id: string;
+  name: string;
+  primary: boolean;
+  bounds: { w: number; h: number };
+  scale: number;
+}
 export interface PinConfig {
+  placement?: Placement;
   id: string;
   name: string;
   source: PageSource;
@@ -75,7 +91,7 @@ export interface PinSettingsInput {
 }
 
 /// 窗口即时设置不携带名称或来源，避免覆盖内容草稿与最新几何信息。
-export type WindowValues = Omit<PinSettingsInput, 'name' | 'source' | 'preset'>;
+export type WindowValues = Omit<PinSettingsInput, 'name' | 'source' | 'preset'> & Placement;
 export type WindowPatch = Partial<WindowValues>;
 
 /// 原生事务前后快照，供撤销使用，避免依赖可能滞后的前端回传。
@@ -156,6 +172,7 @@ export interface Settings extends SettingsInput {
 }
 
 export interface Snapshot {
+  screens?: ScreenInfo[];
   /// 系统登录自启注册的实际状态，不随页面配置迁移。
   autostart: AutostartStatus;
   settings: Settings;

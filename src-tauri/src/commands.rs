@@ -20,6 +20,7 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 pub struct ManagerSnapshot {
     #[serde(flatten)]
     workspace: Snapshot,
+    screens: Vec<windows::screens::Screen>,
     autostart: crate::platform::autostart::Status,
 }
 
@@ -34,6 +35,7 @@ pub async fn snapshot(
     let _operation = state.operation.lock().unwrap();
     Ok(ManagerSnapshot {
         workspace: state.snapshot(),
+        screens: windows::screens::list(&app)?,
         autostart: crate::platform::autostart::status(&app),
     })
 }

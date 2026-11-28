@@ -2,9 +2,10 @@
 mod actions;
 pub(crate) mod editor;
 mod events;
-mod geometry;
+pub(crate) mod geometry;
 pub(crate) mod limits;
 pub(crate) mod presets;
+pub(crate) mod screens;
 mod settings;
 pub use actions::action;
 pub use settings::update;
@@ -286,12 +287,7 @@ pub fn open_pin(app: &AppHandle, pin: &PinConfig) -> Result<(), AppMessage> {
     #[cfg(windows)]
     crate::automation::lifecycle::attach(&window);
     let setup = (|| {
-        geometry::restore(&window, pin)?;
-        let mut positioned = pin.clone();
-        let position = crate::platform::position(&window)?;
-        positioned.x = Some(position.x);
-        positioned.y = Some(position.y);
-        crate::platform::apply(&window, &positioned)?;
+        geometry::apply(&window, pin, true)?;
         window
             .show()
             .map_err(|error| AppMessage::new("errors.windowApplyFailed").detail(error))

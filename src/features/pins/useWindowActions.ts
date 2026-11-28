@@ -52,7 +52,9 @@ export function useWindowActions(
         id,
         windowValues(change.before),
         windowValues(result),
-        Object.keys(patch) as (keyof WindowValues)[],
+        'monitorId' in patch || 'fromRight' in patch || 'fromBottom' in patch
+          ? ['monitorId', 'fromRight', 'fromBottom', 'marginX', 'marginY', 'x', 'y']
+          : (Object.keys(patch) as (keyof WindowValues)[]),
       );
     }, `${id}:window`);
     return saved ? result : null;

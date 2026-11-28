@@ -67,6 +67,17 @@ fn default_enabled() -> bool {
     true
 }
 
+/// 空显示器标识沿用绝对物理坐标；边距按目标工作区的逻辑像素保存。
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Placement {
+    pub monitor_id: String,
+    pub from_right: bool,
+    pub from_bottom: bool,
+    pub margin_x: u32,
+    pub margin_y: u32,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PinConfig {
@@ -77,6 +88,8 @@ pub struct PinConfig {
     pub height: f64,
     pub x: Option<i32>,
     pub y: Option<i32>,
+    #[serde(default)]
+    pub placement: Placement,
     pub scale: f64,
     pub always_on_top: bool,
     pub decorations: bool,

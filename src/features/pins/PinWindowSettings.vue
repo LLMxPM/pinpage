@@ -9,6 +9,7 @@ import { useLiveWindow } from './useLiveWindow';
 import type { PinConfig, PlatformCapabilities, WindowPatch } from '../../types';
 
 const props = defineProps<{
+  screens?: import('../../types').ScreenInfo[];
   pin: PinConfig;
   capabilities: PlatformCapabilities;
   open: boolean;
@@ -77,6 +78,7 @@ defineExpose({ resetInput: () => live.reset() });
     <WindowFields
       :values="live.input"
       :position="live.input"
+      :screens="screens"
       :capabilities="capabilities"
       @commit="live.commit"
     />

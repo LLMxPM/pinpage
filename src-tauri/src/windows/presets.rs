@@ -28,11 +28,18 @@ pub fn apply(app: &AppHandle, previous: &PinConfig, id: &str) -> Result<(), AppM
         crate::platform::capabilities(),
     );
     // 位置与全屏尺寸必须在原生应用前算好：位置锁在应用过程中同步生效，之后再移动会被规则拦回。
-    if let Some((width, height, x, y)) = target_geometry(app, previous, &preset.fields) {
+    if let Some((width, height, rect, screen)) = target_geometry(app, previous, &preset.fields) {
         next.width = width;
         next.height = height;
-        next.x = Some(x);
-        next.y = Some(y);
+        next.x = Some(rect.x);
+        next.y = Some(rect.y);
+        if preset.fields.fullscreen {
+            next.placement.margin_x = 0;
+            next.placement.margin_y = 0;
+        } else if !next.placement.monitor_id.is_empty() {
+            (next.placement.margin_x, next.placement.margin_y) =
+                super::screens::margins(&screen, &next.placement, rect);
+        }
     }
     next.preset = Some(preset.id);
     super::settings::apply(app, previous, next.clone())?;
@@ -90,15 +97,15 @@ pub fn matching_id(app: &AppHandle, pin: &PinConfig) -> Option<String> {
             {
                 return false;
             }
-            target_geometry(app, pin, fields).is_some_and(|(width, height, x, y)| {
+            target_geometry(app, pin, fields).is_some_and(|(width, height, rect, _)| {
                 (width - pin.width).abs() <= 1.
                     && (height - pin.height).abs() <= 1.
                     && pin
                         .x
-                        .is_some_and(|actual| (actual as i64 - x as i64).abs() <= 1)
+                        .is_some_and(|actual| (actual as i64 - rect.x as i64).abs() <= 1)
                     && pin
                         .y
-                        .is_some_and(|actual| (actual as i64 - y as i64).abs() <= 1)
+                        .is_some_and(|actual| (actual as i64 - rect.y as i64).abs() <= 1)
             })
         })
         .map(|preset| preset.id)
@@ -147,11 +154,11 @@ pub fn initialize(app: &AppHandle, pin: &mut PinConfig, mut fields: crate::model
     if let Some(monitor) = app.primary_monitor().ok().flatten() {
         pin.scale = monitor.scale_factor();
     }
-    if let Some((width, height, x, y)) = target_geometry(app, pin, &fields) {
+    if let Some((width, height, rect, _)) = target_geometry(app, pin, &fields) {
         pin.width = width;
         pin.height = height;
-        pin.x = Some(x);
-        pin.y = Some(y);
+        pin.x = Some(rect.x);
+        pin.y = Some(rect.y);
     }
     pin.preset = matching_id(app, pin);
 }

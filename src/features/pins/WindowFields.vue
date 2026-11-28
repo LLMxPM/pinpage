@@ -2,21 +2,23 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import EdgePositionFields from './EdgePositionFields.vue';
 import HintTip from '../../components/HintTip.vue';
 import { MAX_HEIGHT, MAX_WIDTH, MIN_HEIGHT, MIN_WIDTH } from './geometryLimits';
 import { dragHintKey, hasLimitedWindowFeatures } from './platform';
-import type { PlatformCapabilities, WindowValues } from '../../types';
+import type { PlatformCapabilities, WindowValues, Placement, ScreenInfo } from '../../types';
 
 /// 预设编辑没有绝对坐标，只有页面设置传入 position，用于合并“尺寸与位置”分组。
-interface PositionValues {
+interface PositionValues extends Placement {
   x: number;
   y: number;
   positionLocked: boolean;
 }
 const props = defineProps<{
   /// 右键开关是页面行为，不属于预设共享字段，由页面设置单独渲染。
-  values: Omit<WindowValues, 'x' | 'y' | 'positionLocked' | 'pageContextMenu'>;
+  values: Omit<WindowValues, 'x' | 'y' | 'positionLocked' | 'pageContextMenu' | keyof Placement>;
   position?: PositionValues;
+  screens?: ScreenInfo[];
   capabilities: PlatformCapabilities;
   fullscreen?: boolean;
   disabled?: boolean;
@@ -189,6 +191,23 @@ function blurField(event: Event) {
           /></label>
         </div>
       </div>
+      <label v-if="position" class="field-label">
+        {{ t('ui.pinSettings.targetScreen') }}
+        <select v-model="position.monitorId" @change="emit('commit', 'monitorId')">
+          <option value="">{{ t('ui.pinSettings.absolute') }}</option>
+          <option
+            v-if="position.monitorId && !screens?.some((s) => s.id === position?.monitorId)"
+            :value="position.monitorId"
+          >
+            {{ t('ui.pinSettings.disconnected') }}
+          </option>
+          <option v-for="s in screens" :key="s.id" :value="s.id">
+            {{ s.name }} · {{ s.bounds.w }} × {{ s.bounds.h }} · {{ Math.round(s.scale * 100) }}%{{
+              s.primary ? t('ui.pinSettings.primaryScreen') : ''
+            }}
+          </option>
+        </select>
+      </label>
       <div class="geometry-fields">
         <label class="field-label"
           >{{ t('ui.pinSettings.width')
@@ -214,7 +233,12 @@ function blurField(event: Event) {
             @blur="commitInteger($event, 'height')"
             @keydown.enter.prevent="blurField"
         /></label>
-        <template v-if="position">
+        <EdgePositionFields
+          v-if="position?.monitorId"
+          :position="position"
+          @commit="emit('commit', $event)"
+        />
+        <template v-else-if="position">
           <label class="field-label"
             >{{ t('ui.pinSettings.positionX')
             }}<input

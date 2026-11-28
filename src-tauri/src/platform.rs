@@ -9,6 +9,10 @@ use crate::{
 use tauri::AppHandle;
 #[cfg(windows)]
 mod appearance;
+#[cfg(windows)]
+mod monitor;
+#[cfg(windows)]
+pub(crate) use monitor::device_id;
 pub mod autostart;
 #[cfg(windows)]
 mod caption;
@@ -183,11 +187,11 @@ fn apply_supported(window: &tauri::WebviewWindow, pin: &PinConfig) -> Result<(),
         .and_then(|_| {
             window.set_always_on_top(pin.mode == WindowMode::Floating && pin.always_on_top)
         })
-        .and_then(|_| window.set_size(LogicalSize::new(pin.width, pin.height)))
         .and_then(|_| match (pin.x, pin.y) {
             (Some(x), Some(y)) => window.set_position(PhysicalPosition::new(x, y)),
             _ => Ok(()),
         })
+        .and_then(|_| window.set_size(LogicalSize::new(pin.width, pin.height)))
         .map_err(|error| AppMessage::new("errors.windowApplyFailed").detail(error))
 }
 

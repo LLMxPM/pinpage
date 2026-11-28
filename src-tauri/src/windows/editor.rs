@@ -24,6 +24,24 @@ pub fn merge_window(previous: &PinConfig, input: &WindowPatch) -> Result<PinConf
         width,
         height
     );
+    if input.x.is_some() || input.y.is_some() {
+        next.placement = Default::default();
+    }
+    if let Some(id) = &input.monitor_id {
+        next.placement.monitor_id = id.clone();
+    }
+    if let Some(v) = input.from_right {
+        next.placement.from_right = v;
+    }
+    if let Some(v) = input.from_bottom {
+        next.placement.from_bottom = v;
+    }
+    if let Some(v) = input.margin_x {
+        next.placement.margin_x = v;
+    }
+    if let Some(v) = input.margin_y {
+        next.placement.margin_y = v;
+    }
     if let Some(value) = input.x {
         next.x = Some(value);
     }
@@ -40,6 +58,7 @@ pub fn merge_window(previous: &PinConfig, input: &WindowPatch) -> Result<PinConf
         || next.size_locked != previous.size_locked
         || next.width != previous.width
         || next.height != previous.height
+        || next.placement != previous.placement
         || next.x != previous.x
         || next.y != previous.y
     {
@@ -66,6 +85,22 @@ pub fn matches_expected(pin: &PinConfig, expected: &WindowPatch) -> bool {
         && expected
             .height
             .is_none_or(|value| value == pin.height.round())
+        && expected
+            .monitor_id
+            .as_ref()
+            .is_none_or(|v| v == &pin.placement.monitor_id)
+        && expected
+            .from_right
+            .is_none_or(|v| v == pin.placement.from_right)
+        && expected
+            .from_bottom
+            .is_none_or(|v| v == pin.placement.from_bottom)
+        && expected
+            .margin_x
+            .is_none_or(|v| v == pin.placement.margin_x)
+        && expected
+            .margin_y
+            .is_none_or(|v| v == pin.placement.margin_y)
         && expected.x.is_none_or(|value| Some(value) == pin.x)
         && expected.y.is_none_or(|value| Some(value) == pin.y)
 }
@@ -100,7 +135,25 @@ pub fn update_window(
     {
         return Err(AppMessage::new("errors.windowUndoExpired"));
     }
-    let next = merge_window(&previous, &input)?;
+    let mut next = merge_window(&previous, &input)?;
+    let placement = &mut next.placement;
+    if !placement.monitor_id.is_empty()
+        && (input.monitor_id.is_some() || input.from_right.is_some() || input.from_bottom.is_some())
+    {
+        let displays = super::screens::list(app)?;
+        let window = app.get_webview_window(id);
+        let rect = super::screens::rect(&previous, window.as_ref());
+        if let Some(source) = super::screens::target(&displays, "", rect) {
+            let (mx, my) = super::screens::margins(source, placement, rect);
+            let new_anchor = previous.placement.monitor_id.is_empty();
+            if input.margin_x.is_none() && (new_anchor || input.from_right.is_some()) {
+                placement.margin_x = mx;
+            }
+            if input.margin_y.is_none() && (new_anchor || input.from_bottom.is_some()) {
+                placement.margin_y = my;
+            }
+        }
+    }
     super::settings::apply(app, &previous, next.clone())?;
     let mut actual = current(&state, id)?;
     actual.preset = super::presets::matching_id(app, &actual);

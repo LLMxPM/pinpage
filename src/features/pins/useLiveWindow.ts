@@ -62,6 +62,10 @@ export function useLiveWindow(
         value >= MIN_HEIGHT &&
         value <= MAX_HEIGHT
       );
+    if (key === 'marginX' || key === 'marginY')
+      return (
+        typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 2147483647
+      );
     if (key === 'x' || key === 'y')
       return (
         typeof value === 'number' &&

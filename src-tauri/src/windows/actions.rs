@@ -148,6 +148,7 @@ pub fn action(app: &AppHandle, id: &str, action: &str) -> Result<(), AppMessage>
                     next.decorations = true;
                     next.transparent_background = false;
                     next.position_locked = false;
+                    next.placement = Default::default();
                 }
                 _ => unreachable!(),
             }
@@ -167,14 +168,12 @@ pub fn action(app: &AppHandle, id: &str, action: &str) -> Result<(), AppMessage>
                 .ok_or_else(|| AppMessage::new("errors.pageClosed"))?;
             match action {
                 "focus" => {
-                    if previous.mode == WindowMode::Floating {
-                        super::geometry::ensure_on_screen(&window)?;
-                    }
                     window
                         .unminimize()
                         .and_then(|_| window.show())
                         .map_err(window_failed)?;
                     if previous.mode == WindowMode::Floating {
+                        super::geometry::ensure_on_screen(&window, &previous)?;
                         window.set_focus().map_err(window_failed)?;
                     }
                 }

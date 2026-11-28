@@ -234,15 +234,18 @@ pub fn snapshot_fields(app: &AppHandle, pin: &PinConfig) -> Result<PresetFields,
             pin.height.round(),
         ),
     };
-    let monitor = app
-        .monitor_from_point(x as f64 + width as f64 / 2., y as f64 + height as f64 / 2.)
-        .ok()
-        .flatten()
-        .or_else(|| app.primary_monitor().ok().flatten())
-        .ok_or_else(|| AppMessage::new("errors.windowRestoreFailed"))?;
-    let area = monitor.work_area();
-    let room_width = (area.size.width as i32 - width).max(1);
-    let room_height = (area.size.height as i32 - height).max(1);
+    let screens = super::super::screens::list(app)?;
+    let rect = super::super::screens::Rect {
+        x,
+        y,
+        w: width as u32,
+        h: height as u32,
+    };
+    let area = super::super::screens::target(&screens, &pin.placement.monitor_id, rect)
+        .ok_or_else(|| AppMessage::new("errors.windowRestoreFailed"))?
+        .work;
+    let room_width = (i64::from(area.w) - i64::from(width)).max(1);
+    let room_height = (i64::from(area.h) - i64::from(height)).max(1);
     Ok(PresetFields {
         mode: pin.mode,
         always_on_top: pin.always_on_top,
@@ -253,8 +256,8 @@ pub fn snapshot_fields(app: &AppHandle, pin: &PinConfig) -> Result<PresetFields,
         size_locked: pin.size_locked,
         width: logical_width,
         height: logical_height,
-        fx: ((x - area.position.x) as f64 / room_width as f64).clamp(0., 1.),
-        fy: ((y - area.position.y) as f64 / room_height as f64).clamp(0., 1.),
+        fx: ((i64::from(x) - i64::from(area.x)) as f64 / room_width as f64).clamp(0., 1.),
+        fy: ((i64::from(y) - i64::from(area.y)) as f64 / room_height as f64).clamp(0., 1.),
         fullscreen: pin
             .preset
             .as_deref()

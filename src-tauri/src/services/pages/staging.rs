@@ -60,6 +60,7 @@ pub fn new_pin(id: String, name: &str, source: PageSource) -> PinConfig {
         height: 360.,
         x: None,
         y: None,
+        placement: Default::default(),
         scale: 1.,
         always_on_top: false,
         decorations: true,

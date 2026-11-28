@@ -308,6 +308,7 @@ function editPin(id: string) {
       @quit="quit"
     />
     <PinSettingsDialog
+      :screens="snapshot.screens"
       v-if="editingPin"
       :key="editingPin.id"
       :pin="editingPin"
