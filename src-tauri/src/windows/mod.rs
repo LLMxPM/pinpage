@@ -101,7 +101,8 @@ pub fn show_manager(app: &AppHandle) {
             .center()
             // 原生标题栏会与自绘顶栏叠成两层，管理窗口只保留界面内的一条。
             .decorations(false)
-            .shadow(false)
+            // 启用原生阴影，Windows 11 会同时为普通窗口绘制系统圆角。
+            .shadow(true)
             .on_navigation(manager_navigation)
             .on_new_window(|_, _| NewWindowResponse::Deny)
             .build();
