@@ -7,7 +7,7 @@ use std::{
 };
 use tokio::{sync::Semaphore, task::JoinSet};
 
-const MAX_ROOTS: usize = 16;
+pub(super) const MAX_ROOTS: usize = 16;
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 // 文件系统探测超时后可能仍在运行，用全局上限限制对阻塞线程的占用。
 static PROBE_SLOTS: Semaphore = Semaphore::const_new(80);

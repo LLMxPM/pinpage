@@ -64,6 +64,7 @@ fn main() {
             "folder_roots",
             "folder_revoke",
             "folder_list",
+            "folder_recent",
             "folder_open",
             "folder_reveal",
         ]),

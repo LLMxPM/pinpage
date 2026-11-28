@@ -232,7 +232,8 @@ async function initialize() {
   restore();
   if (!state.demo) {
     try {
-      state.supported = (await folderApi.hostInfo()).capabilities?.folderRead === 2;
+      const version = (await folderApi.hostInfo()).capabilities?.folderRead;
+      state.supported = version === 2 || version === 3;
     } catch {
       state.supported = false;
     }

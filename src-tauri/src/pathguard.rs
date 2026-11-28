@@ -32,7 +32,7 @@ pub fn resolve_canonical(root: &Path, relative: &str) -> Result<PathBuf, GuardEr
 }
 
 /// 校验 IPC 相对路径字符和分量，返回未经解码的字面路径。
-fn relative_path(relative: &str) -> Result<&Path, GuardError> {
+pub(crate) fn relative_path(relative: &str) -> Result<&Path, GuardError> {
     if relative.contains(['\\', ':', '\0']) {
         return Err(GuardError::Chars);
     }

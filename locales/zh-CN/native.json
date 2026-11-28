@@ -106,6 +106,7 @@
     "folderOutside": "目标路径超出授权文件夹范围",
     "folderNotFound": "文件或文件夹不存在",
     "folderReadFailed": "读取文件夹内容失败",
+    "folderRecentInvalid": "请选择 1 到 16 个授权目录，返回条数须为 1 到 200",
     "folderOpenFailed": "打开文件失败",
     "statsUnavailable": "系统采样数据尚未就绪，请稍后重试",
     "exportNeedsImport": "只有导入页面可以导出为页面包",

@@ -80,6 +80,7 @@ pub fn run() {
             commands::folder::folder_roots,
             commands::folder::folder_revoke,
             commands::folder::folder_list,
+            commands::folder::folder_recent,
             commands::folder::folder_open,
             commands::folder::folder_reveal
         ])

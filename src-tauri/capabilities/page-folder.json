@@ -11,6 +11,7 @@
     "allow-folder-roots",
     "allow-folder-revoke",
     "allow-folder-list",
+    "allow-folder-recent",
     "allow-folder-open",
     "allow-folder-reveal"
   ]

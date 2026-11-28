@@ -44,6 +44,8 @@ export const folderApi = {
   revoke: (rootId) => invoke('folder_revoke', { rootId }),
   /** 列举指定根下的目录，空路径表示根目录。 */
   list: (rootId, path = '') => invoke('folder_list', { rootId, path }),
+  /** 查询授权根内最近创建或修改的文件；仅在 folderRead: 3 上调用。 */
+  recent: (rootIds, sinceMs, limit) => invoke('folder_recent', { rootIds, sinceMs, limit }),
   /** 用系统默认程序打开指定根内的文件。 */
   open: (rootId, path) => invoke('folder_open', { rootId, path }),
   /** 在资源管理器中打开指定根内条目所在目录。 */

@@ -106,6 +106,7 @@
     "folderOutside": "The target path is outside the granted folder",
     "folderNotFound": "The file or folder does not exist",
     "folderReadFailed": "Reading the folder contents failed",
+    "folderRecentInvalid": "Select 1 to 16 granted folders and request between 1 and 200 results",
     "folderOpenFailed": "Opening the file failed",
     "statsUnavailable": "System sampling is not ready yet. Try again shortly",
     "exportNeedsImport": "Only imported pages can be exported as a package",

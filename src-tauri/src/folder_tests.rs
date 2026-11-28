@@ -3,11 +3,11 @@ use super::*;
 use crate::{models::PageSource, services::pages::new_pin, state::AppState};
 use serde_json::{json, to_value};
 
-struct Fixture(PathBuf);
+pub(super) struct Fixture(pub(super) PathBuf);
 
 impl Fixture {
     /// 创建独立临时目录，避免测试读取用户文件或相互污染。
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let path = std::env::temp_dir().join(format!("pinpage-folder-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(path.join("root/子目录")).unwrap();
         std::fs::write(path.join("root/a.txt"), "hello").unwrap();
@@ -38,7 +38,7 @@ impl Drop for Fixture {
 }
 
 /// 构造已授权的目录；测试使用与选择器一致的规范化物理路径。
-fn grant(fixture: &Fixture, name: &str) -> FolderRoot {
+pub(super) fn grant(fixture: &Fixture, name: &str) -> FolderRoot {
     let path = fixture.0.join(name).canonicalize().unwrap();
     FolderRoot::new(name.to_owned(), path, None)
 }
@@ -61,6 +61,12 @@ fn roots_are_isolated() {
         .collect();
     assert_eq!(names, ["a.txt", "子目录"]);
     assert_eq!(listing.entries[0].size_bytes, 5);
+    let meta = std::fs::metadata(root.path.join("a.txt")).unwrap();
+    let entry = to_value(&listing.entries[0]).unwrap();
+    assert_eq!(
+        entry.get("createdMs"),
+        Some(&json!(timestamp_ms(meta.created())))
+    );
     assert_eq!(listing.entries[1].kind, "dir");
     assert!(!listing.truncated);
     assert_eq!(list(root, "子目录").unwrap().entries[0].name, "b.json");
@@ -89,6 +95,23 @@ fn roots_are_isolated() {
     assert!(open_target(root, "a.txt").unwrap().is_file());
     assert_eq!(reveal_target(root, "a.txt").unwrap(), root.path);
     assert!(reveal_target(root, "子目录").unwrap().is_dir());
+}
+
+#[test]
+/// 无法获取创建时间时仍序列化字段，并以 null 表示未知值。
+fn unsupported_creation_time_is_null() {
+    let entry = FolderEntry {
+        name: "unknown".into(),
+        kind: "file",
+        size_bytes: 0,
+        created_ms: timestamp_ms(Err(std::io::ErrorKind::Unsupported.into())),
+        modified_ms: None,
+        hidden: false,
+    };
+    assert_eq!(
+        to_value(entry).unwrap().get("createdMs"),
+        Some(&json!(null))
+    );
 }
 
 #[tokio::test]

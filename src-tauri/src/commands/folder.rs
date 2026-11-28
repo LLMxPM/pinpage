@@ -157,6 +157,25 @@ pub async fn folder_list(
     listing
 }
 
+/// 汇总本页显式指定的授权根，返回前复核每项授权仍有效。
+#[tauri::command]
+pub async fn folder_recent(
+    window: WebviewWindow,
+    app: AppHandle,
+    root_ids: Vec<String>,
+    since_ms: u64,
+    limit: Option<usize>,
+) -> Result<folder::RecentListing, AppMessage> {
+    let pin = pin_snapshot(&window, &app)?;
+    let (grants, limit) = folder::recent_grants(&pin.folder_roots, &root_ids, limit)?;
+    let result = folder::recent(&grants, since_ms, limit).await;
+    let pin = pin_snapshot(&window, &app)?;
+    for grant in &grants {
+        ensure_grant(&pin, grant)?;
+    }
+    Ok(result)
+}
+
 /// 在阻塞线程解析路径，向系统转发前串行复核授权。
 async fn open_entry(
     window: WebviewWindow,

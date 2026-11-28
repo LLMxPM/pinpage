@@ -1,10 +1,15 @@
 // 功能：管理逐页文件夹授权，并在授权根目录内提供只读列举与打开定位。
 use crate::{errors::AppMessage, models::FolderRoot, pathguard};
 use serde::Serialize;
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 mod grants;
+mod recent;
 pub use grants::*;
+pub use recent::{recent, recent_grants, RecentListing};
 
 /// 单次列举返回的条目上限，超出时截断并标记，避免大目录拖垮页面。
 const MAX_ENTRIES: usize = 2000;
@@ -16,6 +21,7 @@ pub struct FolderEntry {
     /// "file" 或 "dir"；符号链接不跟随，直接跳过。
     pub kind: &'static str,
     pub size_bytes: u64,
+    pub created_ms: Option<u64>,
     pub modified_ms: Option<u64>,
     pub hidden: bool,
 }
@@ -72,6 +78,12 @@ fn is_hidden(_meta: &std::fs::Metadata) -> bool {
     false
 }
 
+/// 将文件元数据时间转换为 Unix 毫秒；缺失或无法表示的时间保留为空。
+fn timestamp_ms(time: std::io::Result<SystemTime>) -> Option<u64> {
+    let millis = time.ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis();
+    u64::try_from(millis).ok()
+}
+
 /// 列举授权根目录内指定相对路径的条目，按名称排序并限制数量。
 /// 符号链接条目跳过；目录联接虽可列出，进入时仍会被边界校验拒绝。
 pub fn list(root: &FolderRoot, relative: &str) -> Result<FolderListing, AppMessage> {
@@ -96,16 +108,12 @@ pub fn list(root: &FolderRoot, relative: &str) -> Result<FolderListing, AppMessa
             continue;
         }
         let Ok(meta) = item.metadata() else { continue };
-        let modified_ms = meta.modified().ok().and_then(|time| {
-            time.duration_since(std::time::UNIX_EPOCH)
-                .ok()
-                .map(|value| value.as_millis() as u64)
-        });
         entries.push(FolderEntry {
             name: item.file_name().to_string_lossy().into_owned(),
             kind: if meta.is_dir() { "dir" } else { "file" },
             size_bytes: if meta.is_dir() { 0 } else { meta.len() },
-            modified_ms,
+            created_ms: timestamp_ms(meta.created()),
+            modified_ms: timestamp_ms(meta.modified()),
             hidden: is_hidden(&meta),
         });
     }
