@@ -36,12 +36,16 @@ export const folderApi = {
   available: inPinPage,
   /** 宿主信息与能力表，用于特性探测。 */
   hostInfo: () => invoke('host_info'),
-  /** 打开原生选择器；确认返回目录显示名，取消返回 null。 */
-  pick: () => invoke('folder_pick'),
-  /** 列举目录；返回 { rootLabel, entries, truncated }。 */
-  list: (path = '') => invoke('folder_list', { path }),
-  /** 用系统默认程序打开文件。 */
-  open: (path) => invoke('folder_open', { path }),
-  /** 在资源管理器中打开条目所在目录。 */
-  reveal: (path) => invoke('folder_reveal', { path }),
+  /** 查询本页授权的根目录与可用状态。 */
+  roots: () => invoke('folder_roots'),
+  /** 打开原生选择器，追加授权或保留指定 ID 更换路径。 */
+  pick: (mode, rootId) => invoke('folder_pick', { mode, rootId }),
+  /** 撤销指定的根目录授权。 */
+  revoke: (rootId) => invoke('folder_revoke', { rootId }),
+  /** 列举指定根下的目录，空路径表示根目录。 */
+  list: (rootId, path = '') => invoke('folder_list', { rootId, path }),
+  /** 用系统默认程序打开指定根内的文件。 */
+  open: (rootId, path) => invoke('folder_open', { rootId, path }),
+  /** 在资源管理器中打开指定根内条目所在目录。 */
+  reveal: (rootId, path) => invoke('folder_reveal', { rootId, path }),
 };

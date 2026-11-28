@@ -61,6 +61,8 @@ fn main() {
             "host_info",
             "system_stats",
             "folder_pick",
+            "folder_roots",
+            "folder_revoke",
             "folder_list",
             "folder_open",
             "folder_reveal",

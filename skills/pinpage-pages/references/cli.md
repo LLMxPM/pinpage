@@ -40,6 +40,8 @@ pinpage-cli --json doctor
 | `pages reload <id>`                 | 刷新已安装副本，不复制源码。                                                            |
 | `pages wait <id> --load-id <代次>`  | 等待指定导航，之后的新导航不能代替它；可用 `--settle-ms` 留出布局稳定时间。             |
 
+`pages inspect <id>` 的 `folderRoots` 只列出该页授权的 `rootId` 和 `rootLabel`，物理路径只保存在宿主配置中。内容页通过 `folder_roots` 查询当前可用状态。
+
 首次安装使用可追踪的 `--client-key`。同键且内容与安装参数相同才去重；请求变化返回冲突。修改源码应更新已保存的页面 ID，不能靠更换键重复创建。安装默认开启，`--closed` 仅保存；新导入包默认恢复合法存储快照、导入命名预设并应用随包默认布局。`--apply-package-preset false` 只取消应用布局；`--import-package-presets false` 单独取消导入预设列表。
 
 更新保留原 ID、窗口配置、开启状态和同源持久存储，忽略包内存储及默认布局。预设默认 `--presets keep`；只有更新来源是 `.pinpage` 时才可显式 `merge` 或 `replace`。合并按 ID 追加，相同 ID 的不同名称或参数返回 `presetConflict`，不会部分提交；替换使用完整随包列表，空列表会清空已有预设。两者都不应用窗口布局。关闭页保持关闭，运行页重新导航；每次来源更新清除 L1 文件夹授权，即使仍使用同一源码路径。先确保高价值编辑与计时状态已由页面保存。

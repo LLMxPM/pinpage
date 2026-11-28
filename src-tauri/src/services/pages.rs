@@ -239,7 +239,7 @@ pub fn update(
         pin.source = prepared.source;
         pin.presets = updated_pin.presets;
         pin.preset = updated_pin.preset;
-        pin.folder_root = None;
+        pin.folder_roots.clear();
         tx.mark(&mut settings, &input.id);
     }
     if let Err(error) = state.save() {
@@ -247,6 +247,7 @@ pub fn update(
         return Err(source::native(error));
     }
     tx.committed();
+    automation::invalidate_content_document(app, &input.id);
     automation::touch(app, &input.id);
     let mut result = outcome(app, &input.id)?;
     result["loadState"] = json!(if previous_pin.enabled {

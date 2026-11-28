@@ -4,8 +4,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 mod editor;
+mod folder;
 mod workspace;
 pub use editor::{PinContentInput, PresetInput, WindowChange, WindowPatch};
+pub use folder::FolderRoot;
 pub use workspace::{GestureModifier, Settings, SettingsInput, WorkspaceSettings, SCHEMA_VERSION};
 
 /// 用户语言偏好，随配置持久化；`system` 表示由平台解析。
@@ -100,9 +102,9 @@ pub struct PinConfig {
     /// 页面自己的预设列表，ID 只需在本页内唯一；v1 全局库已在加载时迁移。
     #[serde(default, deserialize_with = "lenient_pin_presets")]
     pub presets: Vec<WindowPreset>,
-    /// 内容页文件夹能力的授权根目录；仅 Rust 持有，不随页面包导出，更换来源时清除。
+    /// 内容页的有序文件夹授权；真实路径仅由 Rust 持有。
     #[serde(default)]
-    pub folder_root: Option<String>,
+    pub folder_roots: Vec<FolderRoot>,
 }
 
 impl PinConfig {

@@ -147,7 +147,7 @@ pub fn update_content(app: &AppHandle, id: &str, input: PinContentInput) -> Resu
     if let Some(source) = &source {
         candidate.source = source.source.clone();
         // 来源更换后内容不再受信任，清除既有文件夹授权。
-        candidate.folder_root = None;
+        candidate.folder_roots.clear();
     }
     let target = if source.is_some() && app.get_webview_window(id).is_some() {
         Some(super::initial_url(app, &candidate)?)
@@ -165,7 +165,7 @@ pub fn update_content(app: &AppHandle, id: &str, input: PinContentInput) -> Resu
     {
         pin.name = candidate.name.clone();
         pin.source = candidate.source.clone();
-        pin.folder_root = candidate.folder_root.clone();
+        pin.folder_roots = candidate.folder_roots.clone();
     }
     let previous_commits = state.settings.lock().unwrap().site_commits.clone();
     if let Some(source) = &source {
@@ -182,13 +182,14 @@ pub fn update_content(app: &AppHandle, id: &str, input: PinContentInput) -> Resu
         {
             pin.name = previous.name;
             pin.source = previous.source;
-            pin.folder_root = previous.folder_root;
+            pin.folder_roots = previous.folder_roots;
         }
         state.settings.lock().unwrap().site_commits = previous_commits;
         return Err(error);
     }
     if let Some(source) = source {
         source.committed();
+        crate::automation::invalidate_content_document(app, id);
     }
     crate::automation::touch(app, id);
     if let Some(window) = app.get_webview_window(id) {

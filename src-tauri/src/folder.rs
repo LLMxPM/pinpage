@@ -1,13 +1,10 @@
 // 功能：管理逐页文件夹授权，并在授权根目录内提供只读列举与打开定位。
-use crate::{
-    errors::AppMessage,
-    models::PinConfig,
-    pathguard,
-    state::{self, AppState},
-};
+use crate::{errors::AppMessage, models::FolderRoot, pathguard};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
+
+mod grants;
+pub use grants::*;
 
 /// 单次列举返回的条目上限，超出时截断并标记，避免大目录拖垮页面。
 const MAX_ENTRIES: usize = 2000;
@@ -26,6 +23,7 @@ pub struct FolderEntry {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FolderListing {
+    pub root_id: String,
     /// 授权根目录的显示名，页面重启后无需重新选择即可展示。
     pub root_label: String,
     pub entries: Vec<FolderEntry>,
@@ -33,19 +31,22 @@ pub struct FolderListing {
 }
 
 /// 读取页面授权根目录；未授权或根失效返回对应消息码。
-fn granted_root(pin: &PinConfig) -> Result<PathBuf, AppMessage> {
-    let root = pin
-        .folder_root
-        .as_deref()
-        .filter(|value| !value.is_empty())
-        .ok_or_else(|| AppMessage::new("errors.folderNoGrant"))?;
-    let path = Path::new(root)
+fn available_root(root: &FolderRoot) -> Result<PathBuf, AppMessage> {
+    let path = root
+        .path
         .canonicalize()
         .map_err(|_| AppMessage::new("errors.folderRootMissing"))?;
-    if !path.is_dir() {
+    // 根路径指向了另一处位置时，原授权失效，需要经选择器重新授权。
+    if path != root.path || !path.is_dir() {
         return Err(AppMessage::new("errors.folderRootMissing"));
     }
     Ok(path)
+}
+
+/// 在当前授权的规范路径内解析目标，避免根路径重复规范化后改变边界。
+fn resolve(root: &FolderRoot, relative: &str) -> Result<PathBuf, AppMessage> {
+    let canonical = available_root(root)?;
+    pathguard::resolve_canonical(&canonical, relative).map_err(guard_error)
 }
 
 /// 把共享边界校验的失败映射为文件夹能力的消息码。
@@ -57,13 +58,6 @@ fn guard_error(error: pathguard::GuardError) -> AppMessage {
         pathguard::GuardError::RootMissing => AppMessage::new("errors.folderRootMissing"),
         pathguard::GuardError::NotFound => AppMessage::new("errors.folderNotFound"),
     }
-}
-
-/// 目录显示名；盘符根目录没有文件名时退回完整盘符。
-fn root_label(root: &Path) -> String {
-    root.file_name()
-        .map(|value| value.to_string_lossy().into_owned())
-        .unwrap_or_else(|| root.to_string_lossy().into_owned())
 }
 
 /// Windows 隐藏属性判定；其他平台暂不识别隐藏文件。
@@ -80,9 +74,8 @@ fn is_hidden(_meta: &std::fs::Metadata) -> bool {
 
 /// 列举授权根目录内指定相对路径的条目，按名称排序并限制数量。
 /// 符号链接条目跳过；目录联接虽可列出，进入时仍会被边界校验拒绝。
-pub fn list(pin: &PinConfig, relative: &str) -> Result<FolderListing, AppMessage> {
-    let root = granted_root(pin)?;
-    let target = pathguard::resolve(&root, relative).map_err(guard_error)?;
+pub fn list(root: &FolderRoot, relative: &str) -> Result<FolderListing, AppMessage> {
+    let target = resolve(root, relative)?;
     if !target.is_dir() {
         return Err(AppMessage::new("errors.folderNotFound"));
     }
@@ -118,16 +111,16 @@ pub fn list(pin: &PinConfig, relative: &str) -> Result<FolderListing, AppMessage
     }
     entries.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(FolderListing {
-        root_label: root_label(&root),
+        root_id: root.id.clone(),
+        root_label: root.display_label().into(),
         entries,
         truncated,
     })
 }
 
 /// 校验并返回授权根目录内待打开文件的绝对路径，只允许文件。
-pub fn open_target(pin: &PinConfig, relative: &str) -> Result<PathBuf, AppMessage> {
-    let root = granted_root(pin)?;
-    let target = pathguard::resolve(&root, relative).map_err(guard_error)?;
+pub fn open_target(root: &FolderRoot, relative: &str) -> Result<PathBuf, AppMessage> {
+    let target = resolve(root, relative)?;
     if !target.is_file() {
         return Err(AppMessage::new("errors.folderNotFound"));
     }
@@ -135,63 +128,15 @@ pub fn open_target(pin: &PinConfig, relative: &str) -> Result<PathBuf, AppMessag
 }
 
 /// 返回条目所在目录：文件取父目录，目录取自身，用于在资源管理器中打开。
-pub fn reveal_target(pin: &PinConfig, relative: &str) -> Result<PathBuf, AppMessage> {
-    let root = granted_root(pin)?;
-    let target = pathguard::resolve(&root, relative).map_err(guard_error)?;
+pub fn reveal_target(root: &FolderRoot, relative: &str) -> Result<PathBuf, AppMessage> {
+    let target = resolve(root, relative)?;
     if target.is_dir() {
         return Ok(target);
     }
-    Ok(target.parent().map(Path::to_path_buf).unwrap_or(root))
-}
-
-/// 保存用户刚选择的文件夹授权；写入失败时回滚内存配置并报告。
-/// 返回展示用目录名，完整路径只留在 Rust 配置中。
-pub fn save_root(app: &AppHandle, id: &str, root: &Path) -> Result<String, AppMessage> {
-    let canonical = root
-        .canonicalize()
-        .map_err(|_| AppMessage::new("errors.folderPathInvalid"))?;
-    if !canonical.is_dir() {
-        return Err(AppMessage::new("errors.folderPathInvalid"));
-    }
-    let label = root_label(&canonical);
-    let state = app.state::<AppState>();
-    let _operation = state.operation.lock().unwrap();
-    state.ensure_mutable()?;
-    let previous = state
-        .settings
-        .lock()
-        .unwrap()
-        .pins
-        .iter()
-        .find(|pin| pin.id == id)
-        .map(|pin| pin.folder_root.clone())
-        .ok_or_else(|| AppMessage::new("errors.pinNotFound"))?;
-    let value = canonical.to_string_lossy().into_owned();
-    if let Some(pin) = state
-        .settings
-        .lock()
-        .unwrap()
-        .pins
-        .iter_mut()
-        .find(|pin| pin.id == id)
-    {
-        pin.folder_root = Some(value);
-    }
-    if let Err(error) = state.save() {
-        if let Some(pin) = state
-            .settings
-            .lock()
-            .unwrap()
-            .pins
-            .iter_mut()
-            .find(|pin| pin.id == id)
-        {
-            pin.folder_root = previous;
-        }
-        return Err(error);
-    }
-    state::notify(app);
-    Ok(label)
+    Ok(target
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| root.path.clone()))
 }
 
 #[cfg(test)]

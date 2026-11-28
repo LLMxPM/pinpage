@@ -77,6 +77,8 @@ pub fn run() {
             commands::host::host_info,
             commands::host::system_stats,
             commands::folder::folder_pick,
+            commands::folder::folder_roots,
+            commands::folder::folder_revoke,
             commands::folder::folder_list,
             commands::folder::folder_open,
             commands::folder::folder_reveal

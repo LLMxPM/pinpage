@@ -1,5 +1,5 @@
 // 功能：定义全局设置、窗口手势修饰键及严格输入与容错配置的转换契约。
-use super::{LocalePreference, PinConfig, WindowPreset};
+use super::{FolderRoot, LocalePreference, PinConfig, WindowPreset};
 use crate::errors::AppMessage;
 use serde::{Deserialize, Serialize};
 
@@ -14,7 +14,7 @@ pub enum GestureModifier {
 }
 
 /// 当前配置结构版本；更高版本按“未来配置”只读保护，更低版本在加载时迁移。
-pub const SCHEMA_VERSION: u32 = 2;
+pub const SCHEMA_VERSION: u32 = 3;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -49,7 +49,20 @@ where
     let values = Vec::<serde_json::Value>::deserialize(deserializer)?;
     Ok(values
         .into_iter()
-        .filter_map(|value| serde_json::from_value(value).ok())
+        .filter_map(|mut value| {
+            // 只有缺少新字段才读取旧授权，显式空列表不会让旧授权复活。
+            if value.get("folderRoots").is_none() {
+                let legacy = value
+                    .get("folderRoot")
+                    .and_then(serde_json::Value::as_str)
+                    .filter(|path| !path.is_empty());
+                if let Some(path) = legacy {
+                    let root = FolderRoot::new("default".into(), path.into(), None);
+                    value["folderRoots"] = serde_json::json!([root]);
+                }
+            }
+            serde_json::from_value(value).ok()
+        })
         .collect())
 }
 

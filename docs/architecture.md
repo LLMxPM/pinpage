@@ -51,7 +51,7 @@ macOS 的 `experimental-macos-drag` 使用 AppKit 应用内左键事件监视器
 
 - 工作台与内容页面使用独立 WebView。系统权限只授予受信任的工作台，远程网页和用户导入的 HTML 均不获得 Shell 或窗口管理权限。
 - 自定义 Rust 命令校验调用方、输入与目标窗口，不依赖前端隐藏按钮。内容页只能访问为其开放的最小能力集。
-- 内容页能力分级提供：L0 环境信息（`host_info`、`system_stats`）为只读聚合，默认可用，不含进程列表、主机名与 MAC；L1 文件夹只读经原生选择器逐页授权，以根目录为边界，只向页面返回目录显示名；写入、删除与更高权限暂不提供。能力表以名称到整数契约版本表达，只增不改，页面据此特性探测。文件夹授权随配置持久化，更换来源时清除，不随页面包导出。
+- 内容页能力分级提供。L0 环境信息（`host_info`、`system_stats`）默认可用，只返回聚合信息。L1 文件夹只读（`folderRead: 2`）允许一个页面经原生选择器授权多个根目录，每次访问按不透明 ID 选择独立的根。页面通过能力名和契约版本探测，接口见[宿主能力契约](../skills/pinpage-pages/references/host-api.md#l1-文件夹只读访问)。授权随配置持久化，换源清除全部授权并作废旧文档发起的选择请求，页面包不携带授权。
 - 系统采样由单个后台线程约每秒刷新并写入共享缓存，监控类页面只读缓存，采样成本不随页面数量增加；退出标记置位后线程自然结束。
 - 资源协议为内容页响应追加独立 CSP：脚本仅同源，出站允许同源、IPC 与 HTTPS，禁止 iframe 与明文 HTTP；应用生成的数据恢复引导页单独放行内联脚本。工作台 CSP 不受影响。
 - 自定义资源协议 `pinpage://` 按请求所属 WebView 的页面 ID 定位站点副本，并依次完成 URL 解码、路径规范化、符号链接与目录联接检查、根目录边界确认和 MIME 类型判定；缺失或越界资源返回明确错误，不回退读取其他目录。
@@ -85,7 +85,7 @@ macOS 的 `experimental-macos-drag` 使用 AppKit 应用内左键事件监视器
 | 模型 | 主要字段 |
 | --- | --- |
 | `AppSettings` | `schemaVersion`、`locale`、`gestureModifier`、`restoreSession`、页面配置列表 |
-| `PinConfig` | `id`、名称、`source`、`enabled`、浮动/桌面模式、尺寸与位置、`scale`、置顶、边框、圆角、`transparentBackground`、位置锁、大小锁、`preset`（当前匹配的预设）、`presets`（本页预设列表）、`folderRoot`（文件夹授权根目录，可空） |
+| `PinConfig` | `id`、名称、`source`、`enabled`、浮动/桌面模式、尺寸与位置、`scale`、置顶、边框、圆角、`transparentBackground`、位置锁、大小锁、`preset`（当前匹配的预设）、`presets`（本页预设列表）、`folderRoots`（有序文件夹授权列表，物理路径仅原生层可见） |
 | `WindowPreset` | 归属单个页面的自定义预设：ID、名称与外观几何字段，位置以 `fx`/`fy` 归一化比例保存 |
 | `PageSource` | URL 来源，或导入页面的相对入口 |
 | `PinRuntime` | 原生窗口标签、加载状态、当前地址、可见状态、最近错误 |

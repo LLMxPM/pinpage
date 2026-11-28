@@ -16,7 +16,11 @@ const els = Object.fromEntries(
     status: 'status-text',
     pick: 'pick-folder',
     refresh: 'refresh',
+    addRoot: 'add-root',
+    rootControls: 'root-controls',
+    rootSelect: 'root-select',
     changeRoot: 'change-root',
+    revokeRoot: 'revoke-root',
     toggleHidden: 'toggle-hidden',
     emptyList: 'empty-list',
   }).map(([key, id]) => [key, $(id)]),
@@ -24,6 +28,8 @@ const els = Object.fromEntries(
 const state = {
   demo: !folderApi.available(),
   supported: false,
+  roots: [],
+  rootId: null,
   rootLabel: '文件夹',
   segments: [],
   entries: [],
@@ -32,12 +38,14 @@ const state = {
   filter: '',
   sort: 'name',
   revision: 0,
-  picking: false,
+  managing: false,
 };
 const view = createFolderView(state, els, { refresh, openEntry, revealEntry });
 const ERRORS = {
-  'errors.folderNoGrant': '尚未授权文件夹，请先选择',
+  'errors.folderNoGrant': '此文件夹的授权已失效，请刷新授权列表',
   'errors.folderRootMissing': '授权文件夹已失效，请重新选择',
+  'errors.folderRootLimit': '已达授权上限，请先撤销一个文件夹',
+  'errors.folderRootDuplicate': '该文件夹已授权，请从列表中切换',
   'errors.folderOutside': '路径超出授权范围',
   'errors.folderNotFound': '条目不存在，可能已被移动或删除',
   'errors.folderReadFailed': '读取失败，请刷新重试',
@@ -74,7 +82,7 @@ function showError(error) {
   els.errorBanner.textContent = ERRORS[error?.code] || '操作未完成，请重试';
   els.errorBanner.hidden = false;
   if (['errors.folderNoGrant', 'errors.folderRootMissing'].includes(error?.code)) {
-    els.emptyState.hidden = false;
+    els.emptyState.hidden = state.rootId !== null;
     els.list.hidden = true;
     els.breadcrumb.hidden = true;
     els.emptyList.hidden = true;
@@ -83,7 +91,7 @@ function showError(error) {
 
 /** 只接受最后一次导航响应；路径在成功后提交，避免连续点击造成路径漂移。 */
 async function refresh(segments = state.segments) {
-  if (!state.demo && !state.supported) return;
+  if (!state.demo && (!state.supported || state.rootId === null)) return;
   const revision = ++state.revision;
   const target = [...segments];
   els.errorBanner.hidden = true;
@@ -92,7 +100,7 @@ async function refresh(segments = state.segments) {
     const path = target.join('/');
     const listing = state.demo
       ? { rootLabel: '演示文件夹', entries: DEMO_TREE[path] ?? [], truncated: false }
-      : await folderApi.list(path);
+      : await folderApi.list(state.rootId, path);
     if (revision !== state.revision) return;
     Object.assign(state, {
       segments: target,
@@ -118,10 +126,12 @@ async function act(path, reveal) {
     els.status.textContent = '演示模式不会打开真实文件或目录';
     return;
   }
+  if (state.managing || state.rootId === null) return;
+  const revision = state.revision;
   try {
-    await (reveal ? folderApi.reveal(path) : folderApi.open(path));
+    await (reveal ? folderApi.reveal(state.rootId, path) : folderApi.open(state.rootId, path));
   } catch (error) {
-    showError(error);
+    if (revision === state.revision) showError(error);
   }
 }
 /** 通过系统默认程序打开授权范围内的文件。 */
@@ -133,26 +143,87 @@ function revealEntry(path) {
   return act(path, true);
 }
 
-/** 授权取消保留当前状态；新目录确认后使旧导航响应失效。 */
-async function pickRoot() {
-  if (state.demo || !state.supported || state.picking) return;
-  state.picking = true;
-  els.pick.disabled = true;
-  els.changeRoot.disabled = true;
+/** 按授权顺序填充目录选择器，失效条目仍可切换、更换和撤销。 */
+function renderRoots() {
+  els.rootControls.hidden = els.addRoot.hidden = state.roots.length === 0;
+  els.rootSelect.replaceChildren(
+    ...state.roots.map(
+      ({ rootId, rootLabel, status }) =>
+        new Option(status === 'missing' ? `${rootLabel}（不可用）` : rootLabel, rootId),
+    ),
+  );
+  els.rootSelect.value = state.rootId ?? '';
+}
+
+/** 切换根前清除旧文件行和筛选，防止旧文件相对路径被用于新根。 */
+async function selectRoot(rootId, reset = false) {
+  if (rootId !== state.rootId || reset || rootId === null) {
+    state.revision += 1;
+    state.rootId = rootId;
+    state.rootLabel = state.roots.find((root) => root.rootId === rootId)?.rootLabel ?? '文件夹';
+    state.segments = [];
+    state.entries = [];
+    state.filter = '';
+    $('filter').value = '';
+    els.rootLabel.textContent = els.rootLabel.title = state.rootLabel;
+    els.list.replaceChildren();
+    els.list.hidden = els.breadcrumb.hidden = els.emptyList.hidden = true;
+  }
+  els.errorBanner.hidden = true;
+  els.emptyState.hidden = rootId !== null;
+  els.status.textContent = '';
+  renderRoots();
+  if (rootId !== null) await refresh();
+}
+
+/** 刷新授权状态，优先保留当前根，其次选择第一个可用根。 */
+async function reloadRoots() {
+  if (!state.supported || state.managing) return;
+  const revision = ++state.revision;
   try {
-    const label = await folderApi.pick();
-    if (label !== null) {
-      state.revision += 1;
-      state.filter = '';
-      $('filter').value = '';
-      await refresh([]);
+    const { roots } = await folderApi.roots();
+    if (revision !== state.revision || state.managing) return;
+    state.roots = roots;
+    const current = roots.find(({ rootId }) => rootId === state.rootId);
+    await selectRoot(
+      (current ?? roots.find((root) => root.status === 'ok') ?? roots[0])?.rootId ?? null,
+    );
+  } catch (error) {
+    if (revision === state.revision) showError(error);
+  }
+}
+
+/** 授权操作串行执行。取消保留当前目录，换绑成功时清除旧导航。 */
+async function manageRoot(action) {
+  if (!state.supported || state.managing) return;
+  const activeId = state.rootId;
+  state.managing = true;
+  const controls = [els.pick, els.addRoot, els.changeRoot, els.revokeRoot, els.rootSelect];
+  controls.forEach((control) => {
+    control.disabled = true;
+  });
+  try {
+    if (action === 'revoke') {
+      await folderApi.revoke(activeId);
+      state.roots = state.roots.filter(({ rootId }) => rootId !== activeId);
+      const next = state.roots.find((root) => root.status === 'ok') ?? state.roots[0];
+      await selectRoot(next?.rootId ?? null);
+      return;
     }
+    const picked = await folderApi.pick(action, action === 'replace' ? activeId : undefined);
+    if (!picked) return;
+    const root = { rootId: picked.rootId, rootLabel: picked.rootLabel, status: 'ok' };
+    const index = state.roots.findIndex(({ rootId }) => rootId === root.rootId);
+    if (index === -1) state.roots.push(root);
+    else state.roots[index] = root;
+    await selectRoot(root.rootId, action === 'replace');
   } catch (error) {
     showError(error);
   } finally {
-    state.picking = false;
-    els.pick.disabled = false;
-    els.changeRoot.disabled = false;
+    state.managing = false;
+    controls.forEach((control) => {
+      control.disabled = false;
+    });
   }
 }
 
@@ -161,26 +232,28 @@ async function initialize() {
   restore();
   if (!state.demo) {
     try {
-      state.supported = (await folderApi.hostInfo()).capabilities?.folderRead >= 1;
+      state.supported = (await folderApi.hostInfo()).capabilities?.folderRead === 2;
     } catch {
       state.supported = false;
     }
     if (!state.supported) {
       els.errorBanner.hidden = false;
-      els.errorBanner.textContent = '当前宿主未提供文件夹能力';
+      els.errorBanner.textContent = '当前宿主未提供多目录文件夹能力';
       els.pick.disabled = true;
-      els.changeRoot.disabled = true;
       els.refresh.disabled = true;
       return;
     }
+    await reloadRoots();
   } else {
-    els.changeRoot.disabled = true;
+    await refresh();
   }
-  await refresh();
 }
-els.pick.addEventListener('click', pickRoot);
-els.changeRoot.addEventListener('click', pickRoot);
-els.refresh.addEventListener('click', () => refresh());
+els.pick.addEventListener('click', () => manageRoot('add'));
+els.addRoot.addEventListener('click', () => manageRoot('add'));
+els.changeRoot.addEventListener('click', () => manageRoot('replace'));
+els.revokeRoot.addEventListener('click', () => manageRoot('revoke'));
+els.rootSelect.addEventListener('change', () => selectRoot(els.rootSelect.value));
+els.refresh.addEventListener('click', () => (state.demo ? refresh() : reloadRoots()));
 els.toggleHidden.addEventListener('click', () => {
   state.showHidden = !state.showHidden;
   if (!els.list.hidden) view.render();

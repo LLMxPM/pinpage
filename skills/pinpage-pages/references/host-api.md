@@ -25,11 +25,11 @@ L1 提供文件列表和打开／定位操作，不读取文件正文。CLI 安�
 | 级别        | 能力                                                         | 授权方式                       | 现状         |
 | ----------- | ------------------------------------------------------------ | ------------------------------ | ------------ |
 | L0 环境信息 | `host_info`、`system_stats`                                  | 默认可用，只读聚合             | 已提供       |
-| L1 逐页授权 | `folder_pick`、`folder_list`、`folder_open`、`folder_reveal` | 原生选择器逐页确认，根目录边界 | 已提供，只读 |
+| L1 逐页授权 | `folder_roots`、`folder_pick`、`folder_revoke`、`folder_list`、`folder_open`、`folder_reveal` | 原生选择器逐页确认，根目录边界 | 已提供，只读 |
 | L2 更高权限 | 写入、删除、事件推送、通知、剪贴板等                         | 需另行设计授权与审计           | 暂不提供     |
 
 - 所有命令先校验调用方是已登记的内容窗口（`ensure_content`），再校验授权与路径边界；不依赖前端隐藏按钮。
-- 能力表只增不改：`host_info.capabilities` 返回名称到整数契约版本，如 `{ "folderRead": 1, "systemStats": 1 }`。页面据此特性探测并降级，不猜测宿主版本。
+- `host_info.capabilities` 返回能力名到整数契约版本，如 `{ "folderRead": 2, "systemStats": 1 }`。页面按所实现的契约版本探测能力。
 - 错误统一为 `{ code, args?, detail? }`（camelCase）。`code` 是宿主消息码，页面可自行映射为提示；`detail` 只保留系统诊断原文。
 
 ## L0：宿主信息与系统采样
@@ -40,14 +40,19 @@ L1 提供文件列表和打开／定位操作，不读取文件正文。CLI 安�
 - 隐私边界：不含进程列表、主机名、用户名与 MAC 地址；磁盘 `label` 为挂载点（如 `C:\`）。台式机或查询失败时 `battery` 为 `null`。
 - 页面轮询建议：可见时 1 秒、隐藏时放宽（参考示例用 5 秒），恢复可见立即补一次；只更新变化的文本。
 
-## L1：文件夹只读访问
+## L1 文件夹只读访问
 
-- `folder_pick` → 打开以内容窗口为父窗口的原生目录选择器；确认返回根目录**显示名**（字符串），取消返回 `null`。完整路径只保存在宿主配置，不返回页面。
-- `folder_list { path }` → `{ rootLabel, entries, truncated }`。`path` 是根内相对路径，`/` 分隔，空串为根。`entries` 为 `{ name, kind: "file" | "dir", sizeBytes, modifiedMs, hidden }`，按名称排序，单次上限 2000 条，超出 `truncated: true`。符号链接条目跳过。
-- `folder_open { path }` → 以系统默认程序打开根内**文件**；`folder_reveal { path }` → 在资源管理器中打开条目所在目录（目录取自身）。两者都不执行带参数的 shell 命令。
+以下命令使用 `folderRead: 2`。每页可授权最多 16 个根目录。宿主生成不透明的 `rootId`，用于切换根及保存文件引用。内容页的结果和错误只携带公开字段，物理路径保存在宿主配置中。
+
+- `folder_roots` → `{ roots: [{ rootId, rootLabel, status }] }`，按授权顺序返回。每个根独立探测，`status` 为 `"ok"` 或 `"missing"`。失效或在探测时限内无法确认的根标记为 `"missing"`，刷新可重新检查状态。
+- `folder_pick { mode: "add" }` → 打开以内容窗口为父窗口的原生目录选择器。确认返回 `{ rootId, rootLabel }`，取消返回 `null`。选择已授权的规范路径时复用原 ID，并返回 `deduplicated: true`。父目录和子目录可以各自授权。
+- `folder_pick { mode: "replace", rootId }` → 重新选择指定根的目录，保留其 ID 和顺序。确认返回 `{ rootId, rootLabel }`，取消返回 `null`。选择已被另一根授权的路径返回 `errors.folderRootDuplicate`。重新选择目录后，页面应刷新该根的列表和保存的文件引用。
+- `folder_revoke { rootId }` → `{ removed: boolean }`。授权不存在时返回 `removed: false`。撤销提交后，该 ID 的路径操作返回 `errors.folderNoGrant`。
+- `folder_list { rootId, path }` → `{ rootId, rootLabel, entries, truncated }`。`rootId` 必填，`path` 为以 `/` 分隔的根内相对路径，空串表示根。`entries` 为 `{ name, kind: "file" | "dir", sizeBytes, modifiedMs, hidden }`，按名称排序，单次上限 2000 条，超限时 `truncated: true`。符号链接条目跳过。
+- `folder_open { rootId, path }` 以系统默认程序打开指定根内的文件。`folder_reveal { rootId, path }` 在资源管理器中打开条目所在目录，若条目是目录则打开该目录。`rootId` 必填。
 - 路径规则：不做百分号解码，文件名中的 `%` 按字面；拒绝反斜杠、冒号、空字节与上级分量；根与目标规范化后确认边界，符号链接与目录联接指向根外时拒绝。
-- 授权生命周期：随页面配置持久化，重启后无需重选；更换页面来源时清除；导出页面包不携带授权，导入后需重新选择；根目录失效报 `errors.folderRootMissing`，页面应引导重选。
-- 主要消息码：`folderNoGrant`（未授权）、`folderRootMissing`（根失效）、`folderOutside`（越界或非法字符）、`folderNotFound`（缺失）、`folderReadFailed`、`folderOpenFailed`、`folderPathInvalid`。
+- 授权随页面配置持久化。旧配置中的单根授权迁移为 ID `default`。更换页面来源时清除全部授权并作废旧文档发起的选择操作。授权不随页面包导出，导入后需重新选择。
+- 目录操作的主要消息码包括 `folderNoGrant`（当前页无该根授权）、`folderRootMissing`（根失效）、`folderOutside`（越界或非法字符）、`folderNotFound`（目标缺失）、`folderReadFailed`、`folderOpenFailed` 和 `folderPathInvalid`。选择器另外返回 `folderPickInvalid`（模式与参数不匹配）、`folderRootLimit`（达到上限）或 `folderRootDuplicate`（换绑到已授权目录）。
 
 ## 内容页出站 CSP
 

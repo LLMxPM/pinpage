@@ -4,13 +4,27 @@
   gap: 6px;
   flex: none;
 }
+.root-controls {
+  display: flex;
+  gap: 6px;
+}
+.root-controls select {
+  flex: 1;
+  min-width: 0;
+}
+.root-controls button {
+  flex: none;
+  cursor: pointer;
+}
 .filter-row input {
   flex: 1;
   width: 0;
   min-width: 0;
 }
 .filter-row input,
-.filter-row select {
+.filter-row select,
+.root-controls select,
+.root-controls button {
   border: 1px solid #d5ddd1;
   border-radius: 6px;
   background: rgb(255 255 255 / 0.7);
@@ -104,6 +118,7 @@ body {
   color: #4c5f3f;
 }
 .icon-button:focus-visible,
+.root-controls button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 .entry-list:focus-visible,

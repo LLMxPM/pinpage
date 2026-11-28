@@ -8,6 +8,8 @@
   },
   "permissions": [
     "allow-folder-pick",
+    "allow-folder-roots",
+    "allow-folder-revoke",
     "allow-folder-list",
     "allow-folder-open",
     "allow-folder-reveal"

@@ -65,8 +65,7 @@ impl AppState {
             }
             Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes) {
                 Ok(value)
-                    if value.schema_version == crate::models::SCHEMA_VERSION
-                        || value.schema_version == 1 =>
+                    if (1..=crate::models::SCHEMA_VERSION).contains(&value.schema_version) =>
                 {
                     value
                 }
@@ -106,8 +105,9 @@ impl AppState {
                     }
                 }
             }
-            settings.schema_version = crate::models::SCHEMA_VERSION;
         }
+        // v2 → v3：页面反序列化已将旧的单根授权转成有序列表。
+        settings.schema_version = crate::models::SCHEMA_VERSION;
         settings.window_presets.clear();
         // 配置可能来自 Windows：加载时先降级到当前平台可用的组合，避免恢复会话反复失败。
         let mut fallback = false;
@@ -154,7 +154,10 @@ impl AppState {
 
     /// 汇总配置及短期运行态，管理界面重建后可重新读取。
     pub fn snapshot(&self) -> Snapshot {
-        let settings = self.settings.lock().unwrap().clone();
+        let mut settings = self.settings.lock().unwrap().clone();
+        for pin in &mut settings.pins {
+            pin.folder_roots.clear();
+        }
         Snapshot {
             settings,
             runtime: self.runtime.lock().unwrap().clone(),
