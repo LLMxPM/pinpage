@@ -47,6 +47,8 @@ _来源、窗口外观与尺寸。_
 
 Windows x64 [v0.3.0](https://github.com/LLMxPM/pinpage/releases/tag/v0.3.0) 新增透明桌面工具、页面级预设、随包 CLI 和七个示例。v0.2.0 用户可使用应用内更新；v0.1.0 用户需手动安装，详见[更新说明](docs/release-notes/0.3.0.md)。
 
+当前源码已修复 Windows 不透明桌面页的 CLI 截图，以及从透明桌面模式切换到置顶预设的问题。修复尚待发布，实机结果见[当前状态与验收](docs/acceptance.md)。
+
 Windows 为完整支持平台；macOS 为实验性平台，默认只声明标准浮动窗口，`experimental-macos-drag` 可显式启用固定 Option 拖动供社区验证。桌面模式、圆角、背景透明、窗口锁与可配置手势仍不可用。两种 macOS 构建均通过 ARM64 CI 检查、测试与验证包构建，核心窗口流程已在一台 Apple Silicon Mac 上实机通过；Intel、Retina、多显示器、导入与页面包及手势边界仍待验收，详见[平台支持](docs/platforms.md)和[macOS 开发与社区验收](docs/macos-development.md)。
 
 ## 文档

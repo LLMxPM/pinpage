@@ -47,6 +47,8 @@ Full instructions live in the [user guide](docs/user-guide.md) (Chinese). To bui
 
 Windows x64 [v0.3.0](https://github.com/LLMxPM/pinpage/releases/tag/v0.3.0) adds transparent desktop tools, page-scoped presets, the bundled CLI, and seven examples. Users on v0.2.0 can use in-app updates; users on v0.1.0 need to install manually. See the [release notes](docs/release-notes/0.3.0.md) (Chinese).
 
+The source tree includes fixes for CLI screenshots of opaque desktop pages and for switching from transparent desktop mode to an always-on-top preset. The fixes are pending release. See [Windows verification results](docs/acceptance.md) (Chinese).
+
 Windows is the fully supported platform. macOS is experimental: default builds expose standard floating windows, while `experimental-macos-drag` enables a fixed Option-drag implementation for community testing. Desktop mode, rounded corners, transparent backgrounds, window locks, and configurable gestures remain unavailable. Both macOS variants passed ARM64 CI checks, tests, and verification bundle builds, and core window flows have been verified on one Apple Silicon Mac; Intel, Retina, multi-display, import/page-package, and gesture-boundary acceptance are still pending. See [Platform support](docs/platforms.md) and [macOS development and verification](docs/macos-development.md) (Chinese).
 
 ## Documentation

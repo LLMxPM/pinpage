@@ -54,9 +54,15 @@ fn apply_on_ui(window: &WebviewWindow, pin: &PinConfig) -> Result<(), AppMessage
             .and_then(|_| window.set_resizable(!pin.size_locked))
             .and_then(|_| window.set_maximizable(!pin.size_locked && !pin.position_locked))
             .and_then(|_| {
-                window.set_always_on_top(pin.mode == WindowMode::Floating && pin.always_on_top)
+                // 取消置底会撤销原生置顶，先解除相反层级，再应用目标层级。
+                if transparent_desktop {
+                    window.set_always_on_top(false)?;
+                    window.set_always_on_bottom(true)
+                } else {
+                    window.set_always_on_bottom(false)?;
+                    window.set_always_on_top(pin.mode == WindowMode::Floating && pin.always_on_top)
+                }
             })
-            .and_then(|_| window.set_always_on_bottom(transparent_desktop))
             .map_err(|error| AppMessage::new("errors.windowApplyFailed").detail(error))?;
         if transparent_desktop {
             desktop::set_owner(hwnd, desired_parent)?;

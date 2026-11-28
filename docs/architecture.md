@@ -154,3 +154,5 @@ macOS 的 `experimental-macos-drag` 使用 AppKit 应用内左键事件监视器
 `services/` 下沉共用页面初始值、来源复制和站点事务。站点保留旧副本和持久恢复记录，settings.siteCommits 标记配置是否已提交；启动先恢复再开放控制与内容窗口。settings.automationClients 保存去重映射，settings.localControl 默认 true；旧配置缺失这些字段时使用默认值。来源更新清除文件夹授权，忽略更新包存储与默认布局；命名预设默认保留，显式同步与来源更新共用提交和回滚。CLI 预设变更校验实例与最新修订，创建、编辑、删除不应用窗口。修订仅在本实例有效，常规几何采样不触发源码冲突。
 
 Windows 导航监听把原生 NavigationId 与 loadId 关联，旧导航回调不完成新等待。诊断仅会话期间启用 Runtime/Network 域；停止、关闭、到期和退出清理事件与缓存。桌面截图在 CLI 中采集，应用只返回受控页的物理外框；按加载、修订、几何和显示器拓扑复核，不在管道传大图。
+
+Windows 截图按原生窗口类型取得裁剪范围。桌面子窗口在每显示器 DPI 上下文中用 `GetWindowRect` 读取物理屏幕坐标，顶层窗口用 DWM 读取可见外框。桌面采集包含实际遮挡。
