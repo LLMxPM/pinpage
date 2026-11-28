@@ -45,6 +45,8 @@ export interface ScreenInfo {
   scale: number;
 }
 export interface PinConfig {
+  netGrants?: { grantId: string; hostPattern: string }[];
+  hasFolderAccess?: boolean;
   placement?: Placement;
   id: string;
   name: string;

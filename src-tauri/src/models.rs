@@ -118,9 +118,20 @@ pub struct PinConfig {
     /// 内容页的有序文件夹授权；真实路径仅由 Rust 持有。
     #[serde(default)]
     pub folder_roots: Vec<FolderRoot>,
+    #[serde(default)]
+    pub net_grants: Vec<crate::net::Grant>,
+    /// 仅管理快照填写组合风险标志，持久化配置始终省略此字段。
+    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
+    pub has_folder_access: Option<bool>,
 }
 
 impl PinConfig {
+    /// 重新选择或替换来源时同步撤销全部个人授权。
+    pub fn clear_source_grants(&mut self) {
+        self.folder_roots.clear();
+        self.net_grants.clear();
+    }
+
     /// 桌面模式使用无边框，浮动模式保留用户选择的系统边框。
     pub fn effective_decorations(&self) -> bool {
         self.mode == WindowMode::Floating && self.decorations

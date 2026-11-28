@@ -4,10 +4,26 @@
 
 历史条目的「未发布」表示记录当时状态；本次实际分发范围见[0.3.0 更新说明](release-notes/0.3.0.md)，历史实测结论仍保持原环境与范围。
 
+## 2026-11-28 逐页宿主网络授权 P0（未发布）
+
+- 导入页通过 `host_info.capabilities.netFetch === 1` 探测能力。页面请求与工作台共用原生确认、逐页存储和撤销事务，CLI 检查只读授权摘要。换源清空目录与网络授权。[命令和限额](../skills/pinpage-pages/references/host-api.md)
+- Rust 回归覆盖域名及公共后缀、混合 IPv4/IPv6、每跳重验、凭据与 Cookie 隔离、受控 TLS 套接字和 SNI、流式体积上限、取消、超时、并发及速率、持久化和落盘失败回滚。TLS 测试使用临时证书和进程内服务，不依赖外部天气或行情 API。
+- Windows 独立 Debug 实例（WebView2 158.0.4370.45）实测从 CLI 安装的页面读到版本 1，授权列表为空，发起请求返回 `errors.netNoGrant`，撤销不存在的 ID 返回 `removed: false`；工作台「页面设置 → 内容」显示域名入口和风险说明。页面真实发起通配授权，原生框展示域名、通配范围及目录信息外发提示，Esc 取消返回 null。
+- 带 localStorage 的测试包导出并导入到新页面 ID 后，只读探针读到了原存储标记。恢复引导脚本使用同源资源，所有本地文档采用 `script-src 'self'`。
+- 实机验收边界：未在真实对话框批准持久授权，授权后访问公网 API、真实目录与网络权限同时生效的完整点击流程、macOS 实机仍待验收。
+
 ## 2026-11-28 管理窗口圆角与阴影（未发布）
 
 - 管理窗口沿用自绘标题栏，启用原生窗口阴影，普通窗口在 Windows 11 上由系统绘制圆角。已移除管理界面的矩形描边。
 - 前端与 Rust Debug 构建通过，Windows 11 开发实例已加载工作台。桌面截图返回黑屏，圆角和外部阴影的视觉效果待确认。
+
+## 2026-11-28 导入页本地来源切换为 `.localhost`（未发布）
+
+- 导入页自定义协议来源从 `pinpage://{页面 ID}`（Windows 映射 `http://pinpage.{页面 ID}`）切换为 `pinpage://{页面 ID}.localhost`（Windows 映射 `http://pinpage.{页面 ID}.localhost`）；`page-data`、`page-folder`、`page-host` capability 同步收紧为 `http://pinpage.*.localhost`。
+- 外部网页来源校验与弹窗防伪收紧为精确拦截 `pinpage.localhost` 与 `pinpage.*.localhost`，不再误伤公网域名；恢复引导页地址与 WebView2 导航生命周期桥接判断同步改为共用来源辅助函数。本次切换不做旧 `http://pinpage.{页面 ID}` 存储自动迁移，已在[架构与数据](architecture.md)说明。
+- 自动检查通过：`cargo test -p pinpage --lib`（144 项，含新增 `.localhost` 来源/防伪/引导页断言与 `navigation::tests`）、`cargo clippy -p pinpage --all-targets -- -D warnings`、`cargo fmt --check`、`pnpm check:skill`、`pnpm format:check`、`pnpm build`（含尺寸、i18n 274/186 键、技能、`vue-tsc` 与 Vite 生产构建）。
+- 实机验收（Windows 11 企业版 `10.0.26300`、WebView2 `158.0.4370.45`，独立标识 `com.pinpage.verification` Debug 实例与同版 CLI）通过：导入页实际 `location.origin` 为 `http://pinpage.{页面 ID}.localhost` 且 `window.isSecureContext === true`；`crypto.randomUUID()` 与 `crypto.subtle.digest` 正常执行；`host_info`、`folder_roots` 与 `submit_page_data` 正常通过且 `snapshot` 管理命令被拒；双页 `localStorage`、`IndexedDB` 与 `document.cookie` 互相隔离；带数据 `.pinpage` 导出与引导页回填后 `loadState` 达到 `loaded` 并完整恢复存储；同 ID `pages update` 保持同一来源与原存储。
+- **验收边界**：macOS 实机未验证；未测试与旧 `0.3.0` 存量数据的并存/迁移（按设计不做迁移）。
 
 ## 2026-11-28 多屏定位与恢复（未发布）
 

@@ -8,6 +8,8 @@
 
 智能体可编写或核对清单与窗口预设；文件数、导出时间和实际运行数据宜由应用生成。`storage.json` 是宿主的存储迁移格式，不是页面自己的业务数据文件；通常通过 `pages export --with-data true` 采集，无需智能体模拟浏览器存储。制作可公开分发的工具默认省略它，避免附带个人数据。
 
+文件夹根和宿主网络域名授权仅保存在当前页面的宿主配置中，导出不写入清单，重新导入需再次授权。页面自行保存到 Web 存储的 API Key 可能随 `--with-data true` 导出。
+
 ## manifest.json
 
 下面是完整页面包清单示例，三个资源为 `site/index.html`、`site/style.css`、`site/app.js`：

@@ -21,13 +21,13 @@ mod tests {
     #[test]
     fn preserves_page_origin_and_encoded_path() {
         let result = runtime_url(
-            url::Url::parse("pinpage://p-id/%E4%B8%AD%20%E6%96%87.html?q=1#h").unwrap(),
+            url::Url::parse("pinpage://p-id.localhost/%E4%B8%AD%20%E6%96%87.html?q=1#h").unwrap(),
         )
         .unwrap();
         #[cfg(windows)]
         assert_eq!(
             result.as_str(),
-            "http://pinpage.p-id/%E4%B8%AD%20%E6%96%87.html?q=1#h"
+            "http://pinpage.p-id.localhost/%E4%B8%AD%20%E6%96%87.html?q=1#h"
         );
         #[cfg(not(windows))]
         assert_eq!(result.scheme(), "pinpage");

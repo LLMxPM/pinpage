@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PinNetworkSettings from './PinNetworkSettings.vue';
 import AppSelect from '../../components/AppSelect.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import { usePinSourceDraft } from './usePinSourceDraft';
@@ -111,6 +112,12 @@ function reset() {
       <button v-if="dirty" type="button" class="text-button" @click="reset">
         {{ t('ui.pinSettings.discardContent') }}
       </button>
+      <PinNetworkSettings
+        v-if="!isUrl && !draft.dirty"
+        :key="pin.id"
+        :pin="pin"
+        @error="emit('error', $event)"
+      />
     </fieldset>
   </form>
 </template>

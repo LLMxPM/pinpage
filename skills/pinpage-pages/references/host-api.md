@@ -1,6 +1,6 @@
 # 宿主能力契约
 
-内容页是不受信任页面。宿主按分级提供只读能力：页面不获得 Shell、窗口管理或任意文件系统权限，也不为此放宽工作台 CSP 与资源协议边界。本文约定内容页可调用的原生能力；智能体的 CLI 命令见 [CLI 手册](cli.md)。
+内容页是不受信任页面。宿主按分级提供环境信息、只读目录和受控网络请求：页面不获得 Shell、窗口管理或任意文件系统权限，也不为此放宽工作台 CSP 与资源协议边界。本文约定内容页可调用的原生能力；智能体的 CLI 命令见 [CLI 手册](cli.md)。
 
 ## 接入与能力探测
 
@@ -26,10 +26,11 @@ L1 提供文件列表和打开／定位操作，不读取文件正文。CLI 安�
 | ----------- | ------------------------------------------------------------ | ------------------------------ | ------------ |
 | L0 环境信息 | `host_info`、`system_stats`                                  | 默认可用，只读聚合             | 已提供       |
 | L1 逐页授权 | `folder_roots`、`folder_pick`、`folder_revoke`、`folder_list`、`folder_recent`、`folder_open`、`folder_reveal` | 原生选择器逐页确认，根目录边界 | 已提供，只读 |
+| L1 逐页授权 | `net_grants`、`net_request_grant`、`net_revoke`、`net_fetch` | 原生确认域名范围 | 已提供 |
 | L2 更高权限 | 写入、删除、事件推送、通知、剪贴板等                         | 需另行设计授权与审计           | 暂不提供     |
 
 - 所有命令先校验调用方是已登记的内容窗口（`ensure_content`），再校验授权与路径边界；不依赖前端隐藏按钮。
-- `host_info.capabilities` 返回能力名到整数契约版本，如 `{ "folderRead": 3, "systemStats": 1 }`。页面按所实现的契约版本探测能力。
+- `host_info.capabilities` 返回能力名到整数契约版本，如 `{ "folderRead": 3, "systemStats": 1, "netFetch": 1 }`。页面按所实现的契约版本探测能力。
 - 错误统一为 `{ code, args?, detail? }`（camelCase）。`code` 是宿主消息码，页面可自行映射为提示；`detail` 只保留系统诊断原文。
 
 ## L0：宿主信息与系统采样
@@ -68,9 +69,26 @@ L1 提供文件列表和打开／定位操作，不读取文件正文。CLI 安�
 
 页面可在窗口打开、切回前台或手动刷新时查询。创建时间表示文件系统记录的创建时间；要识别移入目录的旧文件，应对比覆盖范围一致且完整的目录快照。
 
+## L1 宿主 HTTPS 请求
+
+导入页在文档加载完成后使用 `netFetch: 1`。适用于无 CORS 的公开接口；浏览器直接 HTTPS 出站继续遵循网页 CSP 与 CORS。授权不共享给远程 URL 页面。工作台的「页面设置 → 内容」可查看、添加与撤销域名。浏览器和宿主都可能发送目录信息，文件夹授权与网络授权的先后顺序不改变此风险。
+
+| 命令 | 契约 |
+| --- | --- |
+| `net_grants` | 返回 `{ grants: [{ grantId, hostPattern }] }`。 |
+| `net_request_grant { hostPattern }` | 原生确认后返回授权，取消返回 `null`。重复申请返回原记录，每页最多 32 项。精确域名或 `*.example.com`，后者仅含子域。公共后缀和共享租户后缀不可整体授权。 |
+| `net_revoke { grantId }` | 返回 `{ removed }`。撤销终止本页在途传输，已发出的请求无法收回。 |
+| `net_fetch { request: { url, method?, headers?, bodyText?, responseType? } }` | 返回 `{ status, headers, finalUrl, bodyText? , bodyBase64? }`。默认 GET 和 UTF-8 文本（无效字节替换）；二进制选 `responseType: "base64"`。两种正文字段互斥。HTTP 4xx／5xx 也返回状态和响应体。 |
+
+仅支持公网 HTTPS 默认端口的 GET、HEAD、POST。请求头限 Accept、Content-Type、Authorization、X-Api-Key，合计 16 KiB；仅 POST 可携带正文（256 KiB）。只转交 Content-Type、Cache-Control、ETag、Last-Modified、Retry-After 响应头。请求使用 identity 编码，流式响应上限 2 MiB，超限不返回部分数据。宿主不使用系统代理、Cookie 或页面登录态。每跳独立解析并固定已验证的 IP，TLS 按原域名验证。GET／HEAD 最多重定向五次，每跳重新检查授权与公网地址，跨源移除全部调用者请求头。POST 禁止重定向。
+
+每页并发 2、每分钟 30 次，进程并发 8；DNS、重定向、读取合计 15 秒。来源替换清空授权；导航、关闭或撤销会取消在途请求。页面提供的密钥对页面脚本可见，宿主不托管或记录它。若页面自行写入 Web 存储，带数据导出时可能随包携带。
+
+错误码带 `errors.` 前缀：`netNoGrant`、`netHostBlocked`、`netSsrfBlocked`、`netInvalidRequest`、`netRedirectBlocked`、`netRateLimited`、`netTimeout`、`netBodyTooLarge`、`netGrantLimit`、`netRequestFailed`。文档已失效时也可返回 `errors.windowNotAuthorized`。响应中的 finalUrl 可能含查询参数，请避免写入日志。
+
 ## 内容页出站 CSP
 
-资源协议为内容页响应追加独立 CSP（收紧而非放宽）：`default-src 'self'`；`script-src 'self'`；`style-src 'self' 'unsafe-inline'`；`img-src 'self' data:`；`connect-src 'self' ipc: http://ipc.localhost https:`；`object-src 'none'`；`base-uri 'self'`；`frame-src 'none'`。应用生成的数据恢复引导页单独放行内联脚本。
+资源协议为内容页响应追加独立 CSP（收紧而非放宽）：`default-src 'self'`；`script-src 'self'`；`style-src 'self' 'unsafe-inline'`；`img-src 'self' data:`；`connect-src 'self' ipc: http://ipc.localhost https:`；`object-src 'none'`；`base-uri 'self'`；`frame-src 'none'`。数据恢复引导页加载宿主保留的同源脚本，也遵守相同策略。
 
 对页面作者的含义：脚本与模块必须同源随包提供，不能引用 CDN 脚本或内联 `<script>`；样式可内联；`fetch` 允许同源与 HTTPS 出站；不能嵌入 iframe 或加载 http 明文资源。管理界面 CSP 不受影响。
 

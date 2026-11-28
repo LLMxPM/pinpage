@@ -15,6 +15,7 @@ mod host;
 mod i18n;
 mod import;
 mod models;
+mod net;
 mod package;
 mod pathguard;
 mod platform;
@@ -32,6 +33,7 @@ use tauri::Manager;
 
 /// 启动应用；关闭所有窗口后由托盘继续管理，显式退出时保存会话。
 pub fn run() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let context = tauri::generate_context!();
     // 默认开发运行使用独立标识；显式验证标识保持调用方选择，Release 继续使用正式标识。
     #[cfg(debug_assertions)]
@@ -81,6 +83,12 @@ pub fn run() {
             commands::quit_app,
             commands::host::host_info,
             commands::host::system_stats,
+            commands::net::net_grants,
+            commands::net::net_request_grant,
+            commands::net::net_revoke,
+            commands::net::net_fetch,
+            commands::net::manage_net_grant,
+            commands::net::manage_net_revoke,
             commands::folder::folder_pick,
             commands::folder::folder_roots,
             commands::folder::folder_revoke,

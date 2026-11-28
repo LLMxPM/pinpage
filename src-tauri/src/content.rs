@@ -13,7 +13,37 @@ use tauri::{
 };
 use url::Url;
 
-/// 补全常见网址，只接受 HTTP/HTTPS，禁止内嵌凭据和文件协议。
+/// 返回导入页在本地协议下的伪主机名（`{id}.localhost`），满足 RFC 6761 安全上下文。
+pub fn bundled_host(id: &str) -> String {
+    format!("{id}.localhost")
+}
+
+/// 判断主机名是否属于 PinPage 本地导入页的 HTTP 映射或保留冲突域，避免误伤公网域名。
+pub fn is_bundled_http_host(host: &str) -> bool {
+    let lower = host.to_ascii_lowercase();
+    lower == "pinpage.localhost" || (lower.starts_with("pinpage.") && lower.ends_with(".localhost"))
+}
+
+/// 判断导航目标是否属于指定页面 ID 的本地隔离来源（含跨平台自定义协议与 Windows 映射）。
+pub fn is_page_origin(id: &str, url: &Url) -> bool {
+    let host = bundled_host(id);
+    (url.scheme() == "pinpage" && url.host_str() == Some(host.as_str()))
+        || (url.scheme() == "http" && url.host_str() == Some(format!("pinpage.{host}").as_str()))
+}
+
+/// 构造随包数据恢复引导页的自定义协议地址。
+pub fn restore_url(id: &str, entry: &str) -> Result<Url, AppMessage> {
+    let mut target = Url::parse(&format!(
+        "pinpage://{}{}",
+        bundled_host(id),
+        crate::data::RESTORE_PAGE
+    ))
+    .map_err(|error| AppMessage::new("errors.localUrlInvalid").detail(error))?;
+    target.query_pairs_mut().append_pair("entry", entry);
+    Ok(target)
+}
+
+/// 补全常见网址，只接受 HTTP/HTTPS，禁止内嵌凭据、文件协议及本地导入页冲突域。
 pub fn normalize_url(input: &str) -> Result<String, AppMessage> {
     let input = input.trim();
     if input.is_empty() || input.chars().any(char::is_whitespace) {
@@ -32,6 +62,7 @@ pub fn normalize_url(input: &str) -> Result<String, AppMessage> {
     let url = Url::parse(&candidate).map_err(|_| AppMessage::new("errors.urlInvalid"))?;
     if !matches!(url.scheme(), "http" | "https")
         || url.host_str().is_none()
+        || url.host_str().is_some_and(is_bundled_http_host)
         || !url.username().is_empty()
         || url.password().is_some()
     {
@@ -67,7 +98,7 @@ pub fn source_url(id: &str, source: &PageSource) -> Result<Url, AppMessage> {
     }
 }
 
-/// 把入口相对路径拼成以窗口 ID 为主机的本地地址，中文与空格由 URL 层编码。
+/// 把入口相对路径拼成以 `{id}.localhost` 为主机的本地地址，中文与空格由 URL 层编码。
 fn entry_url(id: &str, relative: &Path) -> Result<Url, AppMessage> {
     if relative.as_os_str().is_empty()
         || relative.to_string_lossy().contains(['\\', ':', '\0'])
@@ -77,7 +108,7 @@ fn entry_url(id: &str, relative: &Path) -> Result<Url, AppMessage> {
     {
         return Err(AppMessage::new("errors.entryInvalid"));
     }
-    let mut url = Url::parse(&format!("pinpage://{id}/"))
+    let mut url = Url::parse(&format!("pinpage://{}/", bundled_host(id)))
         .map_err(|error| AppMessage::new("errors.localUrlInvalid").detail(error))?;
     url.path_segments_mut()
         .map_err(|_| AppMessage::new("errors.localUrlInvalid"))?
@@ -90,24 +121,15 @@ pub fn navigation_allowed(id: &str, source: &PageSource, url: &Url) -> bool {
     match source {
         PageSource::Url { .. } => {
             matches!(url.scheme(), "http" | "https")
-                && !url.host_str().unwrap_or("").starts_with("pinpage.")
+                && !url.host_str().is_some_and(is_bundled_http_host)
         }
-        PageSource::Bundled { .. } => {
-            (url.scheme() == "pinpage" && url.host_str() == Some(id))
-                || (url.scheme() == "http"
-                    && url.host_str() == Some(format!("pinpage.{id}").as_str()))
-        }
+        PageSource::Bundled { .. } => is_page_origin(id, url),
     }
 }
 
-/// 内容页独立 CSP：允许同源、IPC 与 https 出站，脚本默认仅同源。
-/// 引导页由应用生成且含内联脚本，单独放行；管理界面 CSP 不受影响。
-fn content_csp(restore: bool) -> &'static str {
-    if restore {
-        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https:; object-src 'none'; base-uri 'self'; frame-src 'none'"
-    } else {
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https:; object-src 'none'; base-uri 'self'; frame-src 'none'"
-    }
+/// 所有本地文档共用严格脚本策略，包括宿主生成的恢复引导页。
+fn content_csp() -> &'static str {
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https:; object-src 'none'; base-uri 'self'; frame-src 'none'"
 }
 
 /// 按请求所属 WebView 再次校验来源，禁止远程窗口读取本地资源。
@@ -128,7 +150,9 @@ pub fn respond(app: &AppHandle, label: &str, request: Request<Vec<u8>>) -> Respo
             .find(|pin| pin.id == label)
             .cloned()
             .ok_or_else(|| AppMessage::new("errors.windowNotAuthorized"))?;
-        if !matches!(pin.source, PageSource::Bundled { .. }) || url.host_str() != Some(label) {
+        if !matches!(pin.source, PageSource::Bundled { .. })
+            || url.host_str() != Some(bundled_host(label).as_str())
+        {
             return Err(AppMessage::new("errors.sourceNotAuthorized"));
         }
         // 引导页与随包数据由应用直接生成，不属于站点副本内的文件。
@@ -139,19 +163,26 @@ pub fn respond(app: &AppHandle, label: &str, request: Request<Vec<u8>>) -> Respo
                     crate::data::restore_page(state::locale(app))
                         .as_bytes()
                         .to_vec(),
-                    content_csp(true),
+                    content_csp(),
+                ))
+            }
+            "/__pinpage__/restore.js" => {
+                return Ok((
+                    "text/javascript; charset=utf-8".into(),
+                    include_bytes!("./restore.js").to_vec(),
+                    content_csp(),
                 ))
             }
             crate::data::RESTORE_DATA => {
                 let (mime, bytes) = crate::data::take_pending(app, label)?;
-                return Ok((mime, bytes, content_csp(false)));
+                return Ok((mime, bytes, content_csp()));
             }
             _ => {}
         }
         // 导入页只读取站点副本，原始目录已不再参与加载。
         let root = crate::import::site_root(app, label)?;
         let (mime, bytes) = read_static(&root, url.path())?;
-        Ok((mime, bytes, content_csp(false)))
+        Ok((mime, bytes, content_csp()))
     })();
     match result {
         Ok((mime, bytes, csp)) => Response::builder()

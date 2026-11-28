@@ -3,6 +3,7 @@ pub mod automation;
 pub mod editor;
 pub mod folder;
 pub mod host;
+pub mod net;
 pub mod session;
 pub mod settings;
 pub mod updates;

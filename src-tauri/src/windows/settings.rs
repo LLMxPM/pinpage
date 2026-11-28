@@ -117,7 +117,7 @@ pub fn update(app: &AppHandle, id: &str, input: PinSettingsInput) -> Result<(), 
     let refreshed = prepared.is_some();
     if let Some(prepared) = &prepared {
         next.source = prepared.source.clone();
-        next.folder_roots.clear();
+        next.clear_source_grants();
     }
     // 先算出新来源的首屏地址：导入内容缺失等问题应在落盘前暴露，且关闭的窗口无需导航。
     let target = if refreshed && app.get_webview_window(id).is_some() {

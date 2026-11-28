@@ -71,9 +71,33 @@ pub async fn folder_pick(
         "picker.folderAccessTitle",
         &Default::default(),
     );
+    let hosts = pin
+        .net_grants
+        .iter()
+        .map(|g| g.host_pattern.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let mut warning = i18n::text(
+        state::locale(&app),
+        "picker.folderRisk",
+        &Default::default(),
+    );
+    if !hosts.is_empty() {
+        warning.push_str(&format!("\n\n{hosts}"));
+    }
     let dialog_app = app.clone();
     let parent = window.clone();
     let selected = tauri::async_runtime::spawn_blocking(move || {
+        if !dialog_app
+            .dialog()
+            .message(warning)
+            .title("PinPage")
+            .parent(&parent)
+            .buttons(tauri_plugin_dialog::MessageDialogButtons::YesNo)
+            .blocking_show()
+        {
+            return Ok(None);
+        }
         let picked = dialog_app
             .dialog()
             .file()

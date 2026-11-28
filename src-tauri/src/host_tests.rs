@@ -5,6 +5,7 @@ use super::*;
 /// 能力表包含已发布能力且版本为正整数，键名与前端契约一致。
 fn capabilities_are_stable() {
     let table = capabilities();
+    assert_eq!(table.get("netFetch"), Some(&1));
     assert_eq!(table.get("folderRead"), Some(&3));
     assert_eq!(table.get("systemStats"), Some(&1));
 }

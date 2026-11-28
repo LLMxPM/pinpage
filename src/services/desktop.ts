@@ -45,6 +45,19 @@ export function pinAction(id: string, action: string): Promise<void> {
   return invoke('pin_action', { id, action });
 }
 
+/// 为导入页确认域名，取消返回 null。
+export function manageNetGrant(id: string, hostPattern: string) {
+  return invoke<{ grantId: string; hostPattern: string } | null>('manage_net_grant', {
+    id,
+    hostPattern,
+  });
+}
+
+/// 通过工作台撤销本页的一项授权。
+export function manageNetRevoke(id: string, grantId: string) {
+  return invoke<{ removed: boolean }>('manage_net_revoke', { id, grantId });
+}
+
 /// 保存单页的桌面模式、圆角、几何位置与锁定设置。
 export function updatePin(id: string, input: PinSettingsInput): Promise<void> {
   return invoke('update_pin', { id, input });

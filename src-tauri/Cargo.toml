@@ -39,6 +39,10 @@ sysinfo = "0.37"
 pinpage-protocol = { path = "../crates/pinpage-protocol" }
 pinpage-skills = { path = "../crates/pinpage-skills" }
 tokio = { version = "1", features = ["net", "io-util", "time", "rt-multi-thread", "macros", "sync"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+psl = "2"
+base64 = "0.22"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 sha2 = "0.10"
 
 [target.'cfg(windows)'.dependencies]
@@ -53,5 +57,6 @@ objc2 = { version = "0.6", optional = true }
 objc2-app-kit = { version = "0.3", optional = true, default-features = false, features = ["std", "block2", "NSEvent", "NSResponder", "NSWindow"] }
 
 [dev-dependencies]
-base64 = "0.22"
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 minisign-verify = "0.3"

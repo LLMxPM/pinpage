@@ -239,7 +239,7 @@ pub fn update(
         pin.source = prepared.source;
         pin.presets = updated_pin.presets;
         pin.preset = updated_pin.preset;
-        pin.folder_roots.clear();
+        pin.clear_source_grants();
         tx.mark(&mut settings, &input.id);
     }
     if let Err(error) = state.save() {

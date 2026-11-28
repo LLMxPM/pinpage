@@ -16,6 +16,7 @@ use std::{
 use tauri::{AppHandle, Emitter, Manager};
 
 pub struct AppState {
+    pub net: crate::net::runtime::Runtime,
     pub operation: Mutex<()>,
     pub settings: Mutex<Settings>,
     pub runtime: Mutex<HashMap<String, PinRuntime>>,
@@ -129,6 +130,7 @@ impl AppState {
         }
         let locale = i18n::resolve(settings.locale);
         Self {
+            net: Default::default(),
             operation: Mutex::new(()),
             #[cfg(windows)]
             appearances: Mutex::new(HashMap::new()),
@@ -156,6 +158,7 @@ impl AppState {
     pub fn snapshot(&self) -> Snapshot {
         let mut settings = self.settings.lock().unwrap().clone();
         for pin in &mut settings.pins {
+            pin.has_folder_access = (!pin.folder_roots.is_empty()).then_some(true);
             pin.folder_roots.clear();
         }
         Snapshot {

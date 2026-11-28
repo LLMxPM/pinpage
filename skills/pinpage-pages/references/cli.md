@@ -40,6 +40,8 @@ pinpage-cli --json doctor
 | `pages reload <id>`                 | 刷新已安装副本，不复制源码。                                                            |
 | `pages wait <id> --load-id <代次>`  | 等待指定导航，之后的新导航不能代替它；可用 `--settle-ms` 留出布局稳定时间。             |
 
+`pages inspect <id>` 的 `netGrants` 列出网络授权的 `grantId` 和 `hostPattern`。安装页面不会授予网络权限；同路径 `pages update` 也会清空授权。用户在工作台或页面发起的原生对话框中授权。
+
 `pages inspect <id>` 的 `folderRoots` 只列出该页授权的 `rootId` 和 `rootLabel`，物理路径只保存在宿主配置中。内容页通过 `folder_roots` 查询当前可用状态。
 
 首次安装使用可追踪的 `--client-key`。同键且内容与安装参数相同才去重；请求变化返回冲突。修改源码应更新已保存的页面 ID，不能靠更换键重复创建。安装默认开启，`--closed` 仅保存；新导入包默认恢复合法存储快照、导入命名预设并应用随包默认布局。`--apply-package-preset false` 只取消应用布局；`--import-package-presets false` 单独取消导入预设列表。

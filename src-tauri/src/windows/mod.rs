@@ -170,14 +170,7 @@ pub fn initial_url(app: &AppHandle, pin: &PinConfig) -> Result<url::Url, AppMess
     if !pending.is_file() {
         return Ok(url);
     }
-    let mut target = url::Url::parse(&format!(
-        "pinpage://{}{}",
-        pin.id,
-        crate::data::RESTORE_PAGE
-    ))
-    .map_err(|error| AppMessage::new("errors.localUrlInvalid").detail(error))?;
-    target.query_pairs_mut().append_pair("entry", entry);
-    Ok(target)
+    content::restore_url(&pin.id, entry)
 }
 
 /// 把已打开窗口指向新的首屏地址，避免销毁重建带来的窗口抖动与几何丢失。
@@ -256,7 +249,7 @@ pub fn open_pin(app: &AppHandle, pin: &PinConfig) -> Result<(), AppMessage> {
         })
         .on_new_window(move |url, _| {
             if matches!(url.scheme(), "http" | "https")
-                && !url.host_str().unwrap_or("").starts_with("pinpage.")
+                && !url.host_str().is_some_and(content::is_bundled_http_host)
             {
                 if let Err(error) = popup_app.opener().open_url(url.as_str(), None::<&str>) {
                     state::report(

@@ -4,7 +4,7 @@
   "description": "内容页默认可用的宿主信息与系统监控：只读聚合数据，不含进程列表等隐私字段。",
   "webviews": ["p-*"],
   "remote": {
-    "urls": ["http://pinpage.*"]
+    "urls": ["http://pinpage.*.localhost"]
   },
   "permissions": ["allow-host-info", "allow-system-stats"]
 }

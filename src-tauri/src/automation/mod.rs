@@ -120,6 +120,7 @@ pub fn touch(app: &AppHandle, id: &str) {
 }
 /// 发起受控导航时预留代次，随后 Started 事件沿用该 ID。
 pub fn begin_load(app: &AppHandle, id: &str) -> String {
+    app.state::<AppState>().net.cancel(id);
     let state = app.state::<AutomationState>();
     let load = Load {
         id: uuid::Uuid::new_v4().to_string(),
@@ -138,6 +139,7 @@ pub fn navigation(app: &AppHandle, id: &str, started: bool) {
     let state = app.state::<AutomationState>();
     let mut loads = state.loads.lock().unwrap();
     if started {
+        app.state::<AppState>().net.cancel(id);
         match loads.get_mut(id) {
             Some(load) if load.pending => load.pending = false,
             _ => {
@@ -173,6 +175,7 @@ pub fn navigation(app: &AppHandle, id: &str, started: bool) {
 
 /// 换源落盘后立即作废原文档，后续导航即使失败也不会恢复它的授权能力。
 pub fn invalidate_content_document(app: &AppHandle, id: &str) {
+    app.state::<AppState>().net.cancel(id);
     let state = app.state::<AutomationState>();
     let mut loads = state.loads.lock().unwrap();
     if let Some(load) = loads.get_mut(id) {
@@ -196,6 +199,7 @@ pub fn folder_document(
 }
 /// 导航失败或关闭不会被当作 loaded；等待者收到同一代次的终态。
 pub fn load_error(app: &AppHandle, id: &str, error: Failure) {
+    app.state::<AppState>().net.cancel(id);
     let state = app.state::<AutomationState>();
     if let Some(load) = state.loads.lock().unwrap().get_mut(id) {
         load.state = if error.code == "pageClosed" {
@@ -241,6 +245,7 @@ pub fn inspect(app: &AppHandle, id: &str) -> Result<Value, Failure> {
         .collect();
     let mut config = serde_json::to_value(&pin).unwrap();
     config.as_object_mut().unwrap().remove("folderRoots");
+    config.as_object_mut().unwrap().remove("netGrants");
     config["folderRoot"] = Value::Null;
     let state = app.state::<AutomationState>();
     let load = state.loads.lock().unwrap().get(id).cloned();
@@ -252,7 +257,7 @@ pub fn inspect(app: &AppHandle, id: &str) -> Result<Value, Failure> {
         .get(id)
         .cloned();
     Ok(
-        json!({"pageId":id,"config":config,"folderRoots":roots,"revision":revision,"loadId":load.as_ref().map(|l|&l.id),"loadState":load.as_ref().map_or("notRequested",|l|l.state.as_str()),"open":runtime.as_ref().is_some_and(|r|r.open),"visible":runtime.as_ref().is_some_and(|r|r.visible),"recentError":load.and_then(|l|l.error)}),
+        json!({"pageId":id,"config":config,"folderRoots":roots,"netGrants":pin.net_grants,"revision":revision,"loadId":load.as_ref().map(|l|&l.id),"loadState":load.as_ref().map_or("notRequested",|l|l.state.as_str()),"open":runtime.as_ref().is_some_and(|r|r.open),"visible":runtime.as_ref().is_some_and(|r|r.visible),"recentError":load.and_then(|l|l.error)}),
     )
 }
 /// 等待不持有全局操作锁；新导航、关闭和失败均明确终止旧等待。

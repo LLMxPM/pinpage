@@ -152,10 +152,7 @@ fn completed(
 /// 仅跳过本页的真实恢复桥接路径，不把查询串或远程同名路径识别为桥接文档。
 fn is_bridge(uri: &str, id: &str) -> bool {
     url::Url::parse(uri).is_ok_and(|url| {
-        url.path() == crate::data::RESTORE_PAGE
-            && (url.scheme() == "pinpage" && url.host_str() == Some(id)
-                || url.scheme() == "http"
-                    && url.host_str() == Some(format!("pinpage.{id}").as_str()))
+        url.path() == crate::data::RESTORE_PAGE && crate::content::is_page_origin(id, &url)
     })
 }
 
