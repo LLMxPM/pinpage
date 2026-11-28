@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AppSelect from '../../components/AppSelect.vue';
 import EdgePositionFields from './EdgePositionFields.vue';
 import HintTip from '../../components/HintTip.vue';
 import { MAX_HEIGHT, MAX_WIDTH, MIN_HEIGHT, MIN_WIDTH } from './geometryLimits';
@@ -27,6 +28,25 @@ const emit = defineEmits<{ commit: [key: keyof WindowValues | (keyof WindowValue
 const { t } = useI18n();
 const dragHint = computed(() => t(dragHintKey(props.capabilities)));
 const limited = computed(() => hasLimitedWindowFeatures(props.capabilities));
+/// 设备 ID 只作为选项值，界面显示主屏标记、分辨率和缩放。
+const screenOptions = computed(() => {
+  const options = [{ value: '', label: t('ui.pinSettings.absolute') }];
+  const preferred = props.position?.monitorId;
+  if (preferred && !props.screens?.some(({ id }) => id === preferred)) {
+    options.push({ value: preferred, label: t('ui.pinSettings.disconnected') });
+  }
+  for (const [index, screen] of (props.screens ?? []).entries()) {
+    const name = screen.primary
+      ? t('ui.pinSettings.primaryScreen')
+      : t('ui.pinSettings.numberedScreen', { number: index + 1 });
+    const { w, h } = screen.bounds;
+    options.push({
+      value: screen.id,
+      label: `${name} · ${w} × ${h} · ${Math.round(screen.scale * 100)}%`,
+    });
+  }
+  return options;
+});
 const showOnTop = computed({
   get: () => props.values.mode === 'floating' && props.values.alwaysOnTop,
   set: (value: boolean) => {
@@ -191,24 +211,15 @@ function blurField(event: Event) {
           /></label>
         </div>
       </div>
-      <label v-if="position" class="field-label">
-        {{ t('ui.pinSettings.targetScreen') }}
-        <select v-model="position.monitorId" @change="emit('commit', 'monitorId')">
-          <option value="">{{ t('ui.pinSettings.absolute') }}</option>
-          <option
-            v-if="position.monitorId && !screens?.some((s) => s.id === position?.monitorId)"
-            :value="position.monitorId"
-          >
-            {{ t('ui.pinSettings.disconnected') }}
-          </option>
-          <option v-for="s in screens" :key="s.id" :value="s.id">
-            {{ s.name }} · {{ s.bounds.w }} × {{ s.bounds.h }} · {{ Math.round(s.scale * 100) }}%{{
-              s.primary ? t('ui.pinSettings.primaryScreen') : ''
-            }}
-          </option>
-        </select>
-      </label>
       <div class="geometry-fields">
+        <AppSelect
+          v-if="position"
+          v-model="position.monitorId"
+          class="geometry-screen"
+          :label="t('ui.pinSettings.targetScreen')"
+          :options="screenOptions"
+          @update:model-value="emit('commit', 'monitorId')"
+        />
         <label class="field-label"
           >{{ t('ui.pinSettings.width')
           }}<input

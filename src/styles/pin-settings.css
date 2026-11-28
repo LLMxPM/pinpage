@@ -128,16 +128,95 @@
 .geometry-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 12px;
+  gap: 12px 14px;
+  margin-top: 14px;
   align-items: start;
+}
+.geometry-fields .geometry-screen {
+  grid-column: 1 / -1;
+  margin-top: 0;
 }
 .geometry-fields .field-label {
   margin: 0;
   min-width: 0;
 }
-.geometry-fields input {
+.geometry-fields input[type='number'] {
   font-variant-numeric: tabular-nums;
+}
+/* 基准边作为数字输入的前缀，两个方向各占一个字段。 */
+.geometry-edge {
+  min-width: 0;
+}
+.geometry-edge-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 41px;
+  margin-top: 8px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid #d8dee6;
+  border-radius: 8px;
+  background: var(--surface);
+}
+.geometry-edge-control:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.geometry-edge-options {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 5px;
+  background: #eef1f5;
+}
+.geometry-edge-options label {
+  position: relative;
+  cursor: pointer;
+}
+.geometry-edge-options input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.geometry-edge-options span {
+  display: block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: #4c596b;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.geometry-edge-options input:checked + span {
+  background: var(--surface);
+  box-shadow: 0 1px 3px #22304422;
+  color: var(--accent-hover);
+  font-weight: 600;
+}
+.geometry-edge-options input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.geometry-edge-options input:disabled + span {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.geometry-edge-control input[type='number'] {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: right;
+}
+.geometry-edge-control input[type='number']::-webkit-inner-spin-button {
+  appearance: none;
+}
+.geometry-edge-unit {
+  color: var(--muted);
+  font-size: 12px;
 }
 .lock-toggles .switch {
   flex-shrink: 0;
@@ -145,6 +224,11 @@
 @media (max-width: 540px) {
   .mode-picker {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .geometry-edge {
+    grid-column: 1 / -1;
   }
 }
 /* 预设快捷条：无分组标题，胶囊与另存为同排、管理入口靠右，窄屏整体换行。 */
