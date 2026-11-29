@@ -4,6 +4,12 @@
 
 历史条目的「未发布」表示记录当时状态。当前版本的分发范围见 [v0.4.0 更新说明](release-notes/0.4.0.md)。历史实测结论仍以原环境和范围为准。
 
+## 2026-11-29 v0.4.0 合并发布与公开附件验证
+
+- `dev` 合入 `main`，[v0.4.0](https://github.com/LLMxPM/pinpage/releases/tag/v0.4.0) 标签固定于合并提交 `fe8152b`。[发布工作流](https://github.com/LLMxPM/pinpage/actions/runs/46263435167) 通过，Windows x64 正式版已设为 Latest。
+- 公开的安装包、签名、SHA-256 校验文件和更新清单均已重新下载并核对。安装包离线验签、版本绑定以及拒绝篡改包和错误版本的检查均通过，固定更新入口返回 `0.4.0`。本轮验证未执行安装程序。
+- [发布源码 CI](https://github.com/LLMxPM/pinpage/actions/runs/46263430630) 的前端与 Windows x64 检查通过。macOS 两组首次运行因文件时间和位置锁测试夹具失败。仅涉及测试的修正 `55a6817` 合入主线后，[CI 复跑](https://github.com/LLMxPM/pinpage/actions/runs/46264031164) 全部通过，macOS 默认与 Option 验证包均已构建。
+
 ## 2026-11-29 内置示例替换为 6 个桌面磨砂组件（未发布）
 
 - 移除旧内置示例（`calendar`、`kanban`、`clock`、`checklist` 及其旧源码），将 `examples/` 替换为当前正式版应用数据目录中使用的 6 个桌面透明磨砂组件：`timer`（时间工具）、`notes`（随手便签）、`weather`（桌面天气）、`stocks`（自选行情）、`folder`（文件夹）与 `system-monitor`（系统监控）。

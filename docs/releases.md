@@ -4,9 +4,13 @@ PinPage 从 `0.2.0` 起接入 Windows x64 应用内更新。版本清单和安�
 
 签名构建、离线验签和界面检查已完成；真实发布后的跨版本安装、重启及数据保留仍待验收，详见[当前状态与验收](acceptance.md)。
 
-## v0.4.0 更新说明
+## v0.4.0 发布记录与说明
 
 本版变更、配置迁移与验收范围见[更新说明](release-notes/0.4.0.md)。发布工作流优先读取 `docs/release-notes/<版本>.md`，并用于 Release 正文与更新清单；未提供该文件时沿用 GitHub 自动生成的说明。根目录 `release-notes.md` 是工作流生成文件，不作为人工维护源。
+
+2026-11-29，[Windows x64 v0.4.0](https://github.com/LLMxPM/pinpage/releases/tag/v0.4.0) 已公开并设为 Latest，标签指向合并提交 `fe8152b)。[发布工作流](https://github.com/LLMxPM/pinpage/actions/runs/46263435167) 已完成签名构建、验签和附件发布。
+
+从公开 Release 重新下载四项附件后，文件大小和 SHA-256 均与 GitHub 记录一致。安装包与随附校验文件一致，离线验签和版本绑定通过，篡改包和错误版本均被拒绝。固定更新入口返回 `0.4.0`，平台、安装包 URL 和签名与公开附件一致。
 
 ## v0.3.0 发布记录
 

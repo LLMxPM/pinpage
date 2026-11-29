@@ -45,7 +45,7 @@ _来源、窗口外观与尺寸。_
 
 完整操作见[用户指南](docs/user-guide.md)。从源码构建见[开发与构建](docs/development.md)。
 
-Windows x64 v0.4.0 更新了六个桌面工具，支持预设按需包含窗口位置、九宫格停靠、逐页网络授权和单页多根目录授权。v0.2.0 及以上用户可在应用内更新。v0.1.0 用户需手动安装。详见[更新说明](docs/release-notes/0.4.0.md)。
+Windows x64 [v0.4.0](https://github.com/LLMxPM/pinpage/releases/tag/v0.4.0) 更新了六个桌面工具，支持预设按需包含窗口位置、九宫格停靠、逐页网络授权和单页多根目录授权。v0.2.0 及以上用户可在应用内更新。v0.1.0 用户需手动安装。详见[更新说明](docs/release-notes/0.4.0.md)。
 
 Windows 为完整支持平台；macOS 为实验性平台，默认只声明标准浮动窗口，`experimental-macos-drag` 可显式启用固定 Option 拖动供社区验证。桌面模式、圆角、背景透明、窗口锁与可配置手势仍不可用。两种 macOS 构建均通过 ARM64 CI 检查、测试与验证包构建，核心窗口流程已在一台 Apple Silicon Mac 上实机通过；Intel、Retina、多显示器、导入与页面包及手势边界仍待验收，详见[平台支持](docs/platforms.md)和[macOS 开发与社区验收](docs/macos-development.md)。
 

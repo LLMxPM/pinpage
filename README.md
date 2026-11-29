@@ -45,7 +45,7 @@ _Source, window appearance, and size._
 
 Full instructions live in the [user guide](docs/user-guide.md) (Chinese). To build from source, see [Development and build](docs/development.md).
 
-Windows x64 v0.4.0 adds six refreshed desktop tools, optional window positions in presets, nine-position docking, per-page network permissions, and support for multiple authorized folders per page. Users on v0.2.0 or later can update in the app. Users on v0.1.0 need to install manually. See the [release notes](docs/release-notes/0.4.0.md) (Chinese).
+Windows x64 [v0.4.0](https://github.com/LLMxPM/pinpage/releases/tag/v0.4.0) adds six refreshed desktop tools, optional window positions in presets, nine-position docking, per-page network permissions, and support for multiple authorized folders per page. Users on v0.2.0 or later can update in the app. Users on v0.1.0 need to install manually. See the [release notes](docs/release-notes/0.4.0.md) (Chinese).
 
 Windows is the fully supported platform. macOS is experimental: default builds expose standard floating windows, while `experimental-macos-drag` enables a fixed Option-drag implementation for community testing. Desktop mode, rounded corners, transparent backgrounds, window locks, and configurable gestures remain unavailable. Both macOS variants passed ARM64 CI checks, tests, and verification bundle builds, and core window flows have been verified on one Apple Silicon Mac; Intel, Retina, multi-display, import/page-package, and gesture-boundary acceptance are still pending. See [Platform support](docs/platforms.md) and [macOS development and verification](docs/macos-development.md) (Chinese).
 
