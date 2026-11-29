@@ -1,271 +1,390 @@
-<!-- 功能：在同一窗口提供专注倒计时、三种时钟外观和可恢复秒表。 -->
+<!--
+  文件功能：PinPage 时间工具桌面小组件 HTML 主入口（无嵌套去套娃结构、浮层收敛计时切换与极简无标题模式）。
+  说明：支持桌面标准（280x250）、置顶宽条（300x156）与极简无标题（216x98）布局。
+-->
 <!doctype html>
-<html
-  lang="zh-CN"
-  data-style="digital"
-  data-theme="light"
-  data-surface="card"
-  data-seconds="false"
-  data-mode="timer"
->
+<html lang="zh-CN">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>时间工具</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./theme.css" />
-    <link rel="stylesheet" href="./faces.css" />
-    <link rel="stylesheet" href="./settings.css" />
-    <link rel="stylesheet" href="./responsive.css" />
-    <link rel="stylesheet" href="./tool.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./themes.css" />
+    <link rel="stylesheet" href="./faces-responsive.css" />
   </head>
   <body>
-    <main class="time-app" aria-label="时间工具">
-      <header class="tool-heading">
-        <div class="mode-tabs" role="tablist" aria-label="时间模式">
-          <button id="tab-timer" role="tab" aria-controls="timer-panel" data-mode-button="timer">
-            计时</button
-          ><button id="tab-clock" role="tab" aria-controls="clock-panel" data-mode-button="clock">
-            时钟</button
-          ><button
-            id="tab-stopwatch"
-            role="tab"
-            aria-controls="stopwatch-panel"
-            data-mode-button="stopwatch"
-          >
-            秒表
-          </button>
-        </div>
-        <button
-          id="tool-settings"
-          class="icon-button"
-          aria-label="时间工具外观设置"
-          title="外观设置"
-        >
-          ⚙
-        </button>
-      </header>
-      <section
-        id="timer-panel"
-        class="time-panel"
-        role="tabpanel"
-        aria-labelledby="tab-timer"
-        data-panel="timer"
-      >
-        <div id="presets" aria-label="计时预设"></div>
-        <div class="time-center">
-          <p id="status" role="status">准备就绪</p>
-          <div id="time" role="timer" aria-live="off">25:00</div>
-          <div class="time-actions">
-            <button id="toggle" class="primary">开始专注</button><button id="reset">重置</button>
-          </div>
-          <p id="completion" class="completion" role="status" hidden></p>
-        </div>
-        <div class="timer-options">
-          <form id="custom-duration">
-            <label for="custom-minutes">自定义</label
-            ><input
-              id="custom-minutes"
-              type="number"
-              min="1"
-              max="1440"
-              step="1"
-              value="25"
-              required
-            /><span>分钟</span><button type="submit">应用</button>
-          </form>
-          <label class="sound-option"><input id="timer-sound" type="checkbox" />提示音</label>
-        </div>
-        <footer class="time-footer">
-          <span id="record-count"></span>
-        </footer>
-      </section>
-      <section
-        id="clock-panel"
-        role="tabpanel"
-        aria-labelledby="tab-clock"
-        class="clock-stage"
-        data-panel="clock"
-        hidden
-      >
-        <section class="widget">
-          <button
-            id="open-settings"
-            class="icon-button settings-trigger"
-            aria-label="时钟设置"
-            title="时钟设置"
-            aria-haspopup="dialog"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              aria-hidden="true"
-            >
-              <path d="M4 7h16M4 17h16" />
-              <circle cx="9" cy="7" r="2.5" />
-              <circle cx="15" cy="17" r="2.5" />
-            </svg>
-          </button>
-          <div class="clock-content">
-            <p class="clock-caption">
-              <span class="status-dot"></span>此时此刻<span class="local-label"> / 本地时间</span>
-            </p>
-            <time id="clock-accessible" class="sr-only" aria-live="off">正在读取本地时间</time>
-            <div class="digital-face" aria-hidden="true">
-              <span class="time-unit" id="digital-hour">00</span><span class="time-colon">:</span
-              ><span class="time-unit" id="digital-minute">00</span>
-              <span class="digital-seconds seconds-detail"
-                ><span id="digital-second">00</span><span class="seconds-label">秒</span></span
+    <main
+      class="desk-shell"
+      data-theme="glass-light"
+      data-style="digital"
+      data-seconds="false"
+      data-date="true"
+      aria-label="时间工具小组件"
+    >
+      <!-- 单层统一磨砂底板 -->
+      <div class="desk-panel">
+        <!-- 轻量通透顶栏 -->
+        <header class="desk-header">
+          <div class="header-left">
+            <span id="brandIconSlot" class="brand-badge" aria-hidden="true"></span>
+            <div class="header-mode-tabs" role="tablist" aria-label="时间工具模式切换">
+              <button
+                id="tabTimerBtn"
+                class="nav-tab is-active"
+                type="button"
+                role="tab"
+                data-mode-btn="timer"
+                aria-selected="true"
               >
+                计时<span id="timerRunDot" class="tab-dot" hidden></span>
+              </button>
+              <button
+                id="tabClockBtn"
+                class="nav-tab"
+                type="button"
+                role="tab"
+                data-mode-btn="clock"
+                aria-selected="false"
+              >
+                时钟
+              </button>
+              <button
+                id="tabStopwatchBtn"
+                class="nav-tab"
+                type="button"
+                role="tab"
+                data-mode-btn="stopwatch"
+                aria-selected="false"
+              >
+                秒表<span id="swRunDot" class="tab-dot" hidden></span>
+              </button>
             </div>
-            <div class="flip-face" aria-hidden="true">
-              <div class="flip-tile">
-                <span id="flip-hour">00</span><span class="tile-label">时</span>
-              </div>
-              <span class="flip-colon">:</span>
-              <div class="flip-tile">
-                <span id="flip-minute">00</span><span class="tile-label">分</span>
-              </div>
-              <div class="flip-tile flip-second seconds-detail">
-                <span id="flip-second">00</span><span class="tile-label">秒</span>
-              </div>
+          </div>
+          <div class="header-actions">
+            <button
+              id="soundBtn"
+              class="icon-btn"
+              type="button"
+              title="切换完成提示音"
+              aria-label="切换完成提示音"
+              aria-pressed="false"
+            ></button>
+            <button
+              id="cycleThemeBtn"
+              class="icon-btn"
+              type="button"
+              title="切换外观主题（浅色磨砂 / 深色磨砂 / 暖黄纸感）"
+              aria-label="切换外观主题"
+            ></button>
+            <button
+              id="toggleMenuBtn"
+              class="icon-btn"
+              type="button"
+              title="设置与外观"
+              aria-label="设置与外观"
+              aria-expanded="false"
+            ></button>
+          </div>
+        </header>
+
+        <!-- 极简无标题模式右上角悬浮微控件（仅悬停或聚焦时浮现） -->
+        <div id="minimalCornerActions" class="minimal-corner-actions" aria-label="极简快捷控制">
+          <button
+            id="miniModeCycleBtn"
+            class="icon-btn"
+            type="button"
+            title="切换模式"
+            aria-label="切换工具模式"
+          ></button>
+          <button
+            id="miniSettingsBtn"
+            class="icon-btn"
+            type="button"
+            title="打开设置"
+            aria-label="打开设置"
+            aria-expanded="false"
+          ></button>
+        </div>
+
+        <!-- 内联设置弹出面板 -->
+        <section
+          id="settingsPanel"
+          class="settings-popover"
+          role="dialog"
+          aria-label="时间工具设置"
+          hidden
+        >
+          <div class="settings-section">
+            <span class="settings-title">工具模式</span>
+            <div class="seg-group" role="group" aria-label="选择工具模式">
+              <button class="seg-btn is-active" type="button" data-settings-mode="timer">
+                计时
+              </button>
+              <button class="seg-btn" type="button" data-settings-mode="clock">时钟</button>
+              <button class="seg-btn" type="button" data-settings-mode="stopwatch">秒表</button>
             </div>
-            <div class="analog-face" aria-hidden="true">
-              <svg id="dial" viewBox="0 0 240 240">
-                <circle class="dial-rim" cx="120" cy="120" r="116" />
-                <g id="dial-ticks"></g>
-                <g class="dial-numbers">
-                  <text x="120" y="43">12</text>
-                  <text x="202" y="125">3</text>
-                  <text x="120" y="207">6</text>
-                  <text x="38" y="125">9</text>
-                </g>
-                <text class="dial-signature" x="120" y="88">此时此刻</text>
-                <line id="hour-hand" class="hand hour-hand" x1="120" y1="128" x2="120" y2="66" />
-                <line
-                  id="minute-hand"
-                  class="hand minute-hand"
-                  x1="120"
-                  y1="131"
-                  x2="120"
-                  y2="40"
-                />
-                <line
-                  id="second-hand"
-                  class="hand second-hand seconds-detail"
-                  x1="120"
-                  y1="140"
-                  x2="120"
-                  y2="31"
-                />
-                <circle class="dial-pin" cx="120" cy="120" r="4" />
-              </svg>
+          </div>
+
+          <div class="settings-section">
+            <span class="settings-title">时钟表盘样式</span>
+            <div class="seg-group" role="group" aria-label="选择时钟样式">
+              <button class="seg-btn is-active" type="button" data-clock-style="digital">
+                简约
+              </button>
+              <button class="seg-btn" type="button" data-clock-style="flip">翻页</button>
+              <button class="seg-btn" type="button" data-clock-style="analog">表盘</button>
             </div>
-            <div class="clock-calendar">
-              <span id="clock-date" class="date-detail"></span
-              ><span class="calendar-divider date-detail"></span
-              ><span id="clock-weekday" class="date-detail"></span
-              ><span id="clock-period" hidden></span>
+          </div>
+
+          <div class="settings-section">
+            <span class="settings-title">外观主题</span>
+            <div class="seg-group" role="group" aria-label="选择外观主题">
+              <button class="seg-btn is-active" type="button" data-theme-choice="glass-light">
+                浅色
+              </button>
+              <button class="seg-btn" type="button" data-theme-choice="glass-dark">深色</button>
+              <button class="seg-btn" type="button" data-theme-choice="paper-warm">暖纸</button>
             </div>
+          </div>
+
+          <div class="settings-section">
+            <span class="settings-title">显示与提醒</span>
+            <div class="toggle-grid">
+              <button class="toggle-pill" type="button" data-pref="seconds" aria-pressed="false">
+                显示秒数
+              </button>
+              <button class="toggle-pill is-on" type="button" data-pref="date" aria-pressed="true">
+                日期星期
+              </button>
+              <button class="toggle-pill" type="button" data-pref="hour12" aria-pressed="false">
+                12 小时制
+              </button>
+              <button class="toggle-pill" type="button" data-pref="hideHeader" aria-pressed="false">
+                隐藏顶栏
+              </button>
+              <button
+                id="soundTogglePill"
+                class="toggle-pill is-wide"
+                type="button"
+                aria-pressed="false"
+              >
+                结束提示音
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-footer">
+            <button id="closeSettingsBtn" class="mini-btn is-primary" type="button">完成</button>
           </div>
         </section>
-      </section>
 
-      <section
-        id="stopwatch-panel"
-        class="time-panel"
-        data-panel="stopwatch"
-        role="tabpanel"
-        aria-labelledby="tab-stopwatch"
-        hidden
-      >
-        <div class="time-center">
-          <p class="muted">记录此刻开始的投入</p>
-          <div id="stopwatch-time" class="large-time" role="timer" aria-live="off">00:00</div>
-          <div class="time-actions">
-            <button id="stopwatch-toggle" class="primary">开始 / 继续</button
-            ><button id="stopwatch-reset">归零</button>
-          </div>
+        <!-- 状态与错误横幅 -->
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite" hidden>
+          <span id="statusBannerText"></span>
         </div>
-        <p class="time-footer">切换模式、刷新和关闭重开后继续计时</p>
-      </section>
-      <p id="timer-save-status" class="tool-notice" role="status"></p>
-    </main>
-    <dialog id="settings-dialog" aria-labelledby="settings-title">
-      <div class="settings-heading">
-        <div>
-          <p class="settings-eyebrow">配色适用于整个时间工具</p>
-          <h1 id="settings-title">时间工具外观</h1>
-        </div>
-        <button id="close-settings" class="icon-button" aria-label="关闭设置" autofocus>×</button>
+
+        <!-- 主工作区 -->
+        <section class="workspace" aria-label="时间工具内容">
+          <!-- 1. 专注倒计时（方案 B 轻浮层收敛） -->
+          <section
+            id="timerPane"
+            class="pane"
+            data-panel="timer"
+            tabindex="0"
+            aria-label="专注倒计时"
+          >
+            <div class="timer-stage">
+              <button
+                id="durationPickerBtn"
+                class="duration-picker-btn"
+                type="button"
+                aria-haspopup="true"
+                aria-expanded="false"
+                title="选择预设或自定义时长"
+              >
+                <span id="durationPickerText">专注 · 25 分钟</span>
+                <span id="durationPickerChevron" class="picker-chevron" aria-hidden="true"></span>
+              </button>
+
+              <div
+                id="timerDisplay"
+                class="big-clock-digits"
+                role="timer"
+                aria-live="off"
+                title="点击数字可开始/暂停"
+              >
+                25:00
+              </div>
+
+              <div class="progress-track" aria-hidden="true">
+                <div id="timerProgressFill" class="progress-fill"></div>
+              </div>
+
+              <div class="action-row timer-actions">
+                <button id="timerToggleBtn" class="action-btn is-primary" type="button">
+                  开始专注
+                </button>
+                <button id="timerResetBtn" class="action-btn" type="button">重置</button>
+              </div>
+
+              <p id="completionTip" class="completion-tip" role="status" hidden></p>
+              <div id="recordCount" class="timer-record-line">从一轮专注开始</div>
+            </div>
+
+            <!-- 时长选择轻浮层 -->
+            <div
+              id="durationPopover"
+              class="duration-popover"
+              role="dialog"
+              aria-label="选择计时时长"
+              hidden
+            >
+              <div id="presetsBar" class="popover-presets" aria-label="快捷时长预设"></div>
+              <form id="customDurationForm" class="custom-form">
+                <input
+                  id="customMinutesInput"
+                  class="num-input"
+                  type="number"
+                  min="1"
+                  max="1440"
+                  step="1"
+                  value="25"
+                  required
+                  aria-label="自定义分钟数"
+                />
+                <span class="custom-label">分</span>
+                <button class="mini-btn is-primary" type="submit">确定</button>
+              </form>
+            </div>
+          </section>
+
+          <!-- 2. 多风格桌面时钟（去冗余标题 + 全容器比例自适应 + 宽矮横排） -->
+          <section
+            id="clockPane"
+            class="pane"
+            data-panel="clock"
+            tabindex="0"
+            aria-label="桌面时钟"
+            hidden
+          >
+            <time id="clockAccessible" hidden aria-live="off"></time>
+
+            <div id="clockCanvas" class="clock-canvas">
+              <div class="clock-visual">
+                <!-- 简约数字 -->
+                <div class="digital-face" aria-hidden="true">
+                  <div class="digital-main-row">
+                    <span id="digitalHour" class="digital-unit">00</span>
+                    <span class="digital-colon">:</span>
+                    <span id="digitalMinute" class="digital-unit">00</span>
+                    <span id="digitalSecond" class="digital-seconds seconds-detail">00</span>
+                  </div>
+                  <span id="clockPeriodDigital" class="digital-period" hidden>上午</span>
+                </div>
+
+                <!-- 机械翻页 -->
+                <div class="flip-face" aria-hidden="true">
+                  <div class="flip-tile">
+                    <span id="flipHour" class="flip-digits">00</span>
+                    <span class="flip-label">时</span>
+                  </div>
+                  <span class="flip-colon">:</span>
+                  <div class="flip-tile">
+                    <span id="flipMinute" class="flip-digits">00</span>
+                    <span class="flip-label">分</span>
+                  </div>
+                  <div class="flip-tile is-second seconds-detail">
+                    <span id="flipSecond" class="flip-digits">00</span>
+                    <span class="flip-label">秒</span>
+                  </div>
+                </div>
+
+                <!-- 经典 SVG 表盘 -->
+                <div class="analog-face" aria-hidden="true">
+                  <svg id="dialSvg" class="analog-svg" viewBox="0 0 240 240">
+                    <circle class="dial-rim" cx="120" cy="120" r="115" />
+                    <g id="dialTicks"></g>
+                    <g class="dial-numbers">
+                      <text x="120" y="44">12</text>
+                      <text x="201" y="125">3</text>
+                      <text x="120" y="206">6</text>
+                      <text x="39" y="125">9</text>
+                    </g>
+                    <line id="hourHand" class="hand hour-hand" x1="120" y1="128" x2="120" y2="66" />
+                    <line
+                      id="minuteHand"
+                      class="hand minute-hand"
+                      x1="120"
+                      y1="131"
+                      x2="120"
+                      y2="40"
+                    />
+                    <line
+                      id="secondHand"
+                      class="hand second-hand seconds-detail"
+                      x1="120"
+                      y1="140"
+                      x2="120"
+                      y2="31"
+                    />
+                    <circle class="dial-pin" cx="120" cy="120" r="4.2" />
+                  </svg>
+                </div>
+              </div>
+
+              <div class="clock-meta">
+                <div class="analog-side-row">
+                  <span id="analogSideTime" class="analog-side-time">00:00</span>
+                  <span id="clockPeriod" class="clock-period-badge" hidden>上午</span>
+                </div>
+                <div class="clock-calendar">
+                  <span id="clockDate">--</span>
+                  <span class="calendar-sep" aria-hidden="true"></span>
+                  <span id="clockWeekday">--</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. 持久精确秒表 -->
+          <section
+            id="stopwatchPane"
+            class="pane"
+            data-panel="stopwatch"
+            tabindex="0"
+            aria-label="秒表"
+            hidden
+          >
+            <div class="stopwatch-stage">
+              <div
+                id="stopwatchDisplay"
+                class="big-clock-digits"
+                role="timer"
+                aria-live="off"
+                title="点击数字可开始/暂停"
+              >
+                00:00
+              </div>
+              <div class="action-row sw-actions">
+                <button id="swToggleBtn" class="action-btn is-primary" type="button">开始</button>
+                <button id="swLapBtn" class="action-btn" type="button" disabled>计次</button>
+                <button id="swResetBtn" class="action-btn" type="button">归零</button>
+              </div>
+            </div>
+
+            <div id="lapCard" class="lap-card" hidden>
+              <div class="meta-foot-line">
+                <span>计次记录</span>
+                <button id="clearLapsBtn" class="mini-btn" type="button">清空</button>
+              </div>
+              <div id="lapList" class="lap-list"></div>
+            </div>
+          </section>
+        </section>
       </div>
-      <form id="clock-settings">
-        <fieldset>
-          <legend>样式</legend>
-          <div class="choice-grid style-choices">
-            <label
-              ><input type="radio" name="style" value="digital" /><span
-                ><b class="style-sample sample-digital" aria-hidden="true">09:41</b>简约</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="style" value="flip" /><span
-                ><b class="style-sample sample-flip" aria-hidden="true"><i>09</i><i>41</i></b
-                >翻页</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="style" value="analog" /><span
-                ><b class="style-sample sample-analog" aria-hidden="true"><i></i></b>表盘</span
-              ></label
-            >
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>配色</legend>
-          <div class="choice-grid theme-choices">
-            <label
-              ><input type="radio" name="theme" value="light" /><span
-                ><i class="swatch swatch-light"></i>浅色</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="theme" value="dark" /><span
-                ><i class="swatch swatch-dark"></i>深色</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="theme" value="sage" /><span
-                ><i class="swatch swatch-sage"></i>苔绿</span
-              ></label
-            >
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>底板</legend>
-          <div class="choice-grid surface-choices">
-            <label><input type="radio" name="surface" value="bare" /><span>无底板</span></label>
-            <label><input type="radio" name="surface" value="card" /><span>柔光卡片</span></label>
-          </div>
-          <p class="field-hint">搭配 PinPage「背景透明」可露出桌面；深色配色适合深色壁纸。</p>
-        </fieldset>
-        <div class="toggle-row">
-          <label for="show-seconds">显示秒数</label
-          ><input id="show-seconds" name="seconds" type="checkbox" role="switch" />
-        </div>
-        <div class="toggle-row">
-          <label for="show-date">显示日期与星期</label
-          ><input id="show-date" name="date" type="checkbox" role="switch" />
-        </div>
-        <div class="toggle-row">
-          <label for="hour12">12 小时制</label
-          ><input id="hour12" name="hour12" type="checkbox" role="switch" />
-        </div>
-        <p id="save-status" class="field-hint" role="status">自动保存 · 随窗口大小调整布局</p>
-      </form>
-    </dialog>
+    </main>
+
     <script type="module" src="./app.js"></script>
   </body>
 </html>

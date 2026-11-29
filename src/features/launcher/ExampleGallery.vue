@@ -1,4 +1,4 @@
-<!-- 功能：展示合并后的七种示例、用途与使用条件，以静态预览反馈创建状态。 -->
+<!-- 功能：展示六个内置示例、用途与使用条件，以静态预览反馈创建状态。 -->
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import AppIcon from '../../components/AppIcon.vue';
@@ -27,13 +27,18 @@ const { t } = useI18n();
             ><AppIcon name="note" :size="18" />
             <div class="preview-lines"><i /><i /><i /></div
           ></template>
-          <template v-else-if="example.id === 'calendar'"
-            ><small>11 月</small><strong>15</strong>
-            <div class="preview-dots"><i /><i /><i /><i /><i /><i /><i /></div
-          ></template>
-          <template v-else-if="example.id === 'kanban'"
-            ><div class="preview-board">
-              <span><i /><i /></span><span><i /></span><span><i /><i /></span></div
+          <template v-else-if="example.id === 'weather'"
+            ><div class="preview-weather-top">
+              <svg class="preview-weather-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10" cy="10" r="4" fill="currentColor" opacity="0.85" />
+                <path
+                  d="M8 18h9a3.5 3.5 0 0 0 .4-6.98A4.8 4.8 0 0 0 8.2 12a3 3 0 0 0-.2 6Z"
+                  fill="currentColor"
+                />
+              </svg>
+              <strong>22<span>°</span></strong>
+            </div>
+            <div class="preview-weather-bars"><i /><i /><i /></div
           ></template>
           <template v-else-if="example.id === 'stocks'"
             ><strong>+1.28<span>%</span></strong

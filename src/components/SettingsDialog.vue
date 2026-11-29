@@ -72,6 +72,7 @@ function normalized(value: SettingsInput): SettingsInput {
     locale: value.locale,
     gestureModifier: value.gestureModifier,
     restoreSession: value.restoreSession,
+    followSystemProxy: value.followSystemProxy,
   };
 }
 const current = computed(() => normalized(input));
@@ -223,6 +224,19 @@ function save() {
                 role="switch"
                 :disabled="busy"
             /></label>
+            <label v-if="capabilities.systemProxy" class="setting-toggle">
+              <span>
+                <strong>{{ t('ui.settings.systemProxy') }}</strong>
+                <small>{{ t('ui.settings.systemProxyHint') }}</small>
+              </span>
+              <input
+                v-model="input.followSystemProxy"
+                class="switch"
+                type="checkbox"
+                role="switch"
+                :disabled="busy"
+              />
+            </label>
           </section>
           <section
             :id="sectionId('controls')"

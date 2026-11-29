@@ -124,7 +124,7 @@ pub fn mutate(
         _ => Err(Failure::new("unsupported", "不支持的变更")),
     }
 }
-/// deny_unknown_fields 防止尝试写入 folderRoot、页面 ID 或未来字段。
+/// deny_unknown_fields 防止尝试写入 folderRoots、页面 ID 或未来字段。
 fn decode<T: serde::de::DeserializeOwned>(params: Value) -> Result<T, Failure> {
     serde_json::from_value(params).map_err(|e| Failure::new("invalidArgument", e))
 }

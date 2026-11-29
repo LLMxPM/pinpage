@@ -6,8 +6,8 @@ import {
   normalizeSymbol,
   parseQuotes,
   quoteTimestamp,
-} from '../examples/stocks/site/provider.js';
-import { defaults, loadState, saveState } from '../examples/stocks/site/store.js';
+} from '../examples/stocks/site/modules/provider.js';
+import { defaults, loadState, saveState } from '../examples/stocks/site/modules/store.js';
 
 /** 生成最小报价报文；故意不提供成交量等无关字段，以验证必要边界。 */
 function line(symbol, overrides = {}) {
@@ -132,7 +132,7 @@ test('缓存恢复限制数量、类型与标的范围，损坏或不可写存�
     const restored = loadState().state;
     assert.deepEqual(restored.symbols, ['sh000001', 'sz000001']);
     assert.equal(restored.interval, 30);
-    assert.equal(restored.theme, 'dark');
+    assert.equal(restored.theme, 'glass-light');
     assert.deepEqual(restored.quotes, []);
     const state = defaults();
     state.quotes = [...parseQuotes(line('sh000001'), state.symbols).values()];

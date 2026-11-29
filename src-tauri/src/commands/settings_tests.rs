@@ -36,6 +36,7 @@ fn apply_and_rollback_preserve_all_workspace_fields() {
             locale: "en-US".into(),
             gesture_modifier: after.into(),
             restore_session: false,
+            follow_system_proxy: Some(false),
         };
         let candidate = WorkspaceSettings::from_input(&input).unwrap();
         apply(&state, &candidate);
@@ -43,6 +44,7 @@ fn apply_and_rollback_preserve_all_workspace_fields() {
         expected["locale"] = json!("en-US");
         expected["gestureModifier"] = json!(after);
         expected["restoreSession"] = json!(false);
+        expected["followSystemProxy"] = json!(false);
         assert_eq!(
             serde_json::to_value(state.snapshot().settings).unwrap(),
             expected

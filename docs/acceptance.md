@@ -2,7 +2,73 @@
 
 本文集中维护实现状态、自动检查、桌面实测记录和待验收项。构建命令、独立验证实例与验收脚本见[开发与构建](development.md)。每条记录只代表列明环境与范围内的结果。
 
-历史条目的「未发布」表示记录当时状态；本次实际分发范围见[0.3.0 更新说明](release-notes/0.3.0.md)，历史实测结论仍保持原环境与范围。
+历史条目的「未发布」表示记录当时状态。当前版本的分发范围见 [v0.4.0 更新说明](release-notes/0.4.0.md)。历史实测结论仍以原环境和范围为准。
+
+## 2026-11-29 内置示例替换为 6 个桌面磨砂组件（未发布）
+
+- 移除旧内置示例（`calendar`、`kanban`、`clock`、`checklist` 及其旧源码），将 `examples/` 替换为当前正式版应用数据目录中使用的 6 个桌面透明磨砂组件：`timer`（时间工具）、`notes`（随手便签）、`weather`（桌面天气）、`stocks`（自选行情）、`folder`（文件夹）与 `system-monitor`（系统监控）。
+- 6 个标准包均配置 `mode: "desktop"`、`transparentBackground: true` 的默认布局与不绑定位置的命名预设（`applyPosition: false`）；Rust `ExampleId`、工作台 `ExampleGallery.vue`、3×2 卡片网格及中英文文案（`ui.json` / `native.json`）同步更新。
+- 单元测试（`tests/examples-state.test.mjs`、`tests/stocks.test.mjs`、`tests/stocks-trend.test.mjs`）已适配新版模块路径与逻辑，并新增随手便签、系统监控格式化/采样与桌面天气报文清洗测试。
+- **验收边界**：新构建中从示例库逐个添加 6 个组件、透明桌面合成与预览卡片视觉效果尚待真实 Windows 桌面实机验收；本次仅同步替换静态站点并完成代码、打包与自动化测试校验。
+
+## 2026-11-29 预设位置可选解耦、九宫格停靠与右键另存预设（未发布）
+
+- 页面级预设增加 `applyPosition`（缺省为 `true` 兼容旧配置与旧页面包）；设 `false` 且非全屏时，应用预设只更新外观、尺寸与大小锁，保留原窗口位置、屏幕边距及位置锁，并在不改变位置时夹紧到工作区；拖动位置或切换位置锁不清除匹配标记。所有内置示例的 `windowPresets` 调整为 `applyPosition: false` 并重新打包；编辑器与新建保存行支持勾选是否包含位置（工作台新建默认不绑定位置）。
+- 新增九宫格快捷停靠（`dock:<anchor>`），仅移动窗口到当前或首选屏幕工作区对应锚点并同步更新 `placement` 基准边与边距，不改动尺寸、外观与锁状态；接入内容窗原生右键菜单「停靠位置」子菜单、卡片更多菜单与设置页「尺寸与位置」。
+- 内容窗原生右键菜单新增「另存为预设…」，经 `PendingPinSettings { id, savePreset }` 一次性意图拉起管理界面并直达该页窗口设置，自动展开且聚焦预设命名输入框。CLI `window presets save` 新增可选 `--apply-position <true|false>`（缺省仍为 `true` 保持现有自动化契约）。
+- **验收边界**：自动检查通过 `cargo test -p pinpage --lib`（164 项）、`pinpage-cli`（4 项）、`pinpage-protocol`（4 项）、`pinpage-skills`（6 项）、`pnpm test:ui`（30 项）、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo fmt --check`、`pnpm format:check`、`pnpm examples:pack` 与 `pnpm build`（含尺寸、i18n 291/212 键、技能、`vue-tsc` 与 Vite 生产构建）；用户本地开发实例桌面手工验证预设解耦、九宫格停靠与右键另存预设通过。多屏/DPI 专项及 CLI `--apply-position` 自动化端到端脚本仍待实测。
+
+## 2026-11-29 系统代理与逐页局域网授权（未发布）
+
+- Windows 独立 Debug 实例从已安装天气页导入相同站点文件，空缓存启动。本机 DNS 为腾讯天气域名返回 Fake IP，系统代理指向 FlClash。仅授权 wis.qq.com 后，组件显示实况与逐小时预报，手动刷新成功。通过工作台关闭跟随代理后，同一页刷新显示地址被拒并展示缓存；重新开启后刷新恢复。正式安装实例和天气页配置未替换。
+- 同一验证实例通过原生确认，只授予另一页本机私网测试服务的 HTTP 地址和端口。授权前返回 errors.netNoGrant，授权后读取健康检查得到 HTTP 200，改端口返回 errors.netHostBlocked，撤销后再次返回 errors.netNoGrant。临时服务只收到一次请求。
+- 后端回归覆盖代理跳不做本地目标 DNS、下一跳按系统要求直连时拒绝 Fake IP、私网端口与协议匹配、私网绕过代理，以及涉及私网的跨源跳转拒绝。本次桌面实测使用 Windows HTTP 系统代理；PAC 和 HTTPS 代理未单独实测。
+
+## 2026-11-28 逐页宿主网络授权 P0（未发布）
+
+- 导入页通过 `host_info.capabilities.netFetch === 1` 探测能力。页面请求与工作台共用原生确认、逐页存储和撤销事务，CLI 检查只读授权摘要。换源清空目录与网络授权。[命令和限额](../skills/pinpage-pages/references/host-api.md)
+- Rust 回归覆盖域名及公共后缀、混合 IPv4/IPv6、每跳重验、凭据与 Cookie 隔离、受控 TLS 套接字和 SNI、流式体积上限、取消、超时、并发及速率、持久化和落盘失败回滚。TLS 测试使用临时证书和进程内服务，不依赖外部天气或行情 API。
+- Windows 独立 Debug 实例（WebView2 158.0.4370.45）实测从 CLI 安装的页面读到版本 1，授权列表为空，发起请求返回 `errors.netNoGrant`，撤销不存在的 ID 返回 `removed: false`；工作台「页面设置 → 内容」显示域名入口和风险说明。页面真实发起通配授权，原生框展示域名、通配范围及目录信息外发提示，Esc 取消返回 null。
+- 带 localStorage 的测试包导出并导入到新页面 ID 后，只读探针读到了原存储标记。恢复引导脚本使用同源资源，所有本地文档采用 `script-src 'self'`。
+- 实机验收边界：未在真实对话框批准持久授权，授权后访问公网 API、真实目录与网络权限同时生效的完整点击流程、macOS 实机仍待验收。
+
+## 2026-11-28 管理窗口圆角与阴影（未发布）
+
+- 管理窗口沿用自绘标题栏，启用原生窗口阴影，普通窗口在 Windows 11 上由系统绘制圆角。已移除管理界面的矩形描边。
+- 前端与 Rust Debug 构建通过，Windows 11 开发实例已加载工作台。桌面截图返回黑屏，圆角和外部阴影的视觉效果待确认。
+
+## 2026-11-28 导入页本地来源切换为 `.localhost`（未发布）
+
+- 导入页自定义协议来源从 `pinpage://{页面 ID}`（Windows 映射 `http://pinpage.{页面 ID}`）切换为 `pinpage://{页面 ID}.localhost`（Windows 映射 `http://pinpage.{页面 ID}.localhost`）；`page-data`、`page-folder`、`page-host` capability 同步收紧为 `http://pinpage.*.localhost`。
+- 外部网页来源校验与弹窗防伪收紧为精确拦截 `pinpage.localhost` 与 `pinpage.*.localhost`，不再误伤公网域名；恢复引导页地址与 WebView2 导航生命周期桥接判断同步改为共用来源辅助函数。本次切换不做旧 `http://pinpage.{页面 ID}` 存储自动迁移，已在[架构与数据](architecture.md)说明。
+- 自动检查通过：`cargo test -p pinpage --lib`（144 项，含新增 `.localhost` 来源/防伪/引导页断言与 `navigation::tests`）、`cargo clippy -p pinpage --all-targets -- -D warnings`、`cargo fmt --check`、`pnpm check:skill`、`pnpm format:check`、`pnpm build`（含尺寸、i18n 274/186 键、技能、`vue-tsc` 与 Vite 生产构建）。
+- 实机验收（Windows 11 企业版 `10.0.26300`、WebView2 `158.0.4370.45`，独立标识 `com.pinpage.verification` Debug 实例与同版 CLI）通过：导入页实际 `location.origin` 为 `http://pinpage.{页面 ID}.localhost` 且 `window.isSecureContext === true`；`crypto.randomUUID()` 与 `crypto.subtle.digest` 正常执行；`host_info`、`folder_roots` 与 `submit_page_data` 正常通过且 `snapshot` 管理命令被拒；双页 `localStorage`、`IndexedDB` 与 `document.cookie` 互相隔离；带数据 `.pinpage` 导出与引导页回填后 `loadState` 达到 `loaded` 并完整恢复存储；同 ID `pages update` 保持同一来源与原存储。
+- **验收边界**：macOS 实机未验证；未测试与旧 `0.3.0` 存量数据的并存/迁移（按设计不做迁移）。
+
+## 2026-11-28 多屏定位与恢复（未发布）
+
+- 设置支持按目标显示器工作区及逻辑边距定位，旧页面继续使用物理绝对坐标。恢复与预设共用选屏规则。
+- 144 项 Rust 库测试、29 项界面测试和前端生产构建通过。Windows 单屏 125% 缩放下，独立 Debug 实例通过设置界面选屏、切换基准边、提交边距，切换基准时的位置误差在 1 个物理像素内。首选屏缺席、位置锁开启时，改变宽度、切换系统边框和重新打开后，实测 24 / 16 逻辑像素的右、下边距分别为 30 / 20 物理像素。
+- 待双屏实机验收：不同 DPI 间拖动、带位置锁的页面拔插归位、屏幕重新排列、最小化期间拔插以及桌面子窗口跨屏。
+
+## 2026-11-28 最近文件查询（未发布）
+
+- 宿主提供 `folderRead: 3`。目录列表增加可为 `null` 的 `createdMs`。内容页可通过 `folder_recent` 查询已授权根中最近创建或修改的文件。宿主限制深度、访问条目数、时间与并发，并返回每个根的扫描状态。
+- 140 项 Rust 库测试通过，覆盖创建时间缺失、时间筛选、跨根排序、结果和扫描预算、Windows 目录联接跳过。Clippy、前端生产构建、中英文资源及页面技能检查通过。
+- 独立 Windows Debug 实例通过真实 WebView2 执行 15 项断言，覆盖示例浏览、创建时间、跨根查询顺序、深度截断、缺失根、结果上限、路径脱敏和撤销后拒绝。网络卷 I/O 长时间阻塞与 macOS 实机尚未验证。
+
+## 2026-11-28 单页多根目录授权（未发布）
+
+- 宿主提供 `folderRead: 2`。每页最多授权 16 个根，支持查询状态、追加去重、保留 ID 更换和撤销。旧单根授权迁移到配置版本 3 的有序列表。新版内置文件夹示例使用显式 `rootId` 浏览和切换目录。
+- 独立 Windows Debug 实例通过真实 WebView2 验证能力表、多根列表、示例切换、越界拒绝、撤销和撤销后的访问拒绝。CLI 检查只返回目录摘要，导出清单不含授权。
+- 原生目录选择器以内容窗口为父窗口。选择器打开期间，CLI 更新同一入口后成功重新加载并清空授权。目录追加、去重、换绑、配置迁移与写入失败回滚通过 Rust 测试。原生对话框确认选择的完整流程尚未实测。
+
+## 2026-11-28 Windows 桌面截图与置顶预设修复（未发布）
+
+- 不透明桌面子窗口使用 DPI 感知的 Win32 屏幕矩形，浮动窗口与透明桌面窗口使用 DWM 外框。Windows 窗口层级切换先清除相反状态，再设置目标层级。
+- 在 Windows 11（10.0.26300.9974）、单屏 2560×1440、125% 缩放下，以独立 Release 实例和 0.3.0 CLI 实测。不透明桌面子窗口生成 450×300 PNG，裁剪矩形与 Win32 外框一致，打开图片确认实际页面内容可见。
+- 从透明桌面应用「置顶悬浮」后，原生 `WS_EX_TOPMOST` 生效；重复应用仍保持置顶，切回透明桌面后置顶清除。切换到不透明置顶悬浮及普通悬浮也通过，期间窗口句柄与页面加载代次一致。测试结束后退出独立实例。
+- Release 构建、Rustfmt 和 8 项 Windows 原生窗口集成测试通过。
 
 ## 2026-11-15 v0.3.0 合并发布与公开附件验证
 
@@ -36,7 +102,7 @@
 - 联网检查：2026-11-15 普通浏览器实际跨域读取六个默认标的报价，无页面脚本异常；界面正确提示含非当日报价，不据此推断交易状态或承诺实时性。
 - **验收边界**：本轮页面交互使用普通浏览器与隔离宿主桩；透明变量检查属于 CSS 模拟。新页面在真实 Windows WebView2、桌面透明合成、DPI、多显示器、原生授权选择器与文件打开／定位、页内音频实际播放、页面包数据的完整桌面导出导入以及 Release 进程组性能仍待验收；不沿用旧页面结果作为新页面的完整回归。
 
-截至 2026-11-15，应用版本 `0.3.0`，配置格式 `schemaVersion = 2`（v0.2.0 发布时为 1，升级时自动迁移）。本版发布说明见[版本与升级](releases.md)。Windows x64 为完整支持平台；macOS 为实验性平台，历史默认与 Option 拖动构建通过 ARM64 CI，核心窗口流程已在一台 Apple Silicon Mac 上实机通过；新增功能不能直接沿用历史验收结论，详见[平台支持](platforms.md)。历史改动不再逐条保留，以 Git 提交和[版本与升级](releases.md)为准。
+应用版本为 `0.4.0`，配置格式为 `schemaVersion = 3`，旧格式在加载时自动迁移。本版发布说明见[版本与升级](releases.md)。Windows x64 为完整支持平台。macOS 为实验性平台，历史默认与 Option 拖动构建通过 ARM64 CI，核心窗口流程已在一台 Apple Silicon Mac 上实机通过。各功能的验证范围见[平台支持](platforms.md)。
 
 ## 已实现
 

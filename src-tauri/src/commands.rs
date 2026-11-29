@@ -3,6 +3,7 @@ pub mod automation;
 pub mod editor;
 pub mod folder;
 pub mod host;
+pub mod net;
 pub mod session;
 pub mod settings;
 pub mod updates;
@@ -20,6 +21,7 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 pub struct ManagerSnapshot {
     #[serde(flatten)]
     workspace: Snapshot,
+    screens: Vec<windows::screens::Screen>,
     autostart: crate::platform::autostart::Status,
 }
 
@@ -34,6 +36,7 @@ pub async fn snapshot(
     let _operation = state.operation.lock().unwrap();
     Ok(ManagerSnapshot {
         workspace: state.snapshot(),
+        screens: windows::screens::list(&app)?,
         autostart: crate::platform::autostart::status(&app),
     })
 }
@@ -113,7 +116,7 @@ pub async fn update_pin(
 pub async fn take_pending_pin_settings(
     window: WebviewWindow,
     app: AppHandle,
-) -> Result<Option<String>, AppMessage> {
+) -> Result<Option<crate::models::PendingPinSettings>, AppMessage> {
     windows::ensure_manager(&window)?;
     Ok(app
         .state::<AppState>()
@@ -139,6 +142,7 @@ pub async fn save_preset(
     id: String,
     name: String,
     preset_id: Option<String>,
+    apply_position: Option<bool>,
 ) -> Result<String, AppMessage> {
     windows::ensure_manager(&window)?;
     let state = app.state::<AppState>();
@@ -153,7 +157,7 @@ pub async fn save_preset(
         .find(|pin| pin.id == id)
         .cloned()
         .ok_or_else(|| AppMessage::new("errors.pinNotFound"))?;
-    windows::presets::save(&app, &pin, &name, preset_id.as_deref())
+    windows::presets::save(&app, &pin, &name, preset_id.as_deref(), apply_position)
 }
 
 /// 删除页面自己的自定义预设。

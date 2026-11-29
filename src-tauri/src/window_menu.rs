@@ -5,7 +5,7 @@ use crate::{
     state::{self, AppState},
 };
 use tauri::{
-    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
+    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
     AppHandle, Manager,
 };
 
@@ -77,6 +77,44 @@ pub fn show(app: &AppHandle, request: crate::platform::MenuRequest) -> Result<()
         )
         .map_err(failed)?;
     }
+    menu.append(
+        &MenuItem::with_id(
+            app,
+            format!("pin|{id}|savePreset"),
+            text("window.menu.savePreset"),
+            true,
+            None::<&str>,
+        )
+        .map_err(failed)?,
+    )
+    .map_err(failed)?;
+    menu.append(&PredefinedMenuItem::separator(app).map_err(failed)?)
+        .map_err(failed)?;
+    let dock = Submenu::new(app, text("window.menu.dock"), true).map_err(failed)?;
+    for anchor in [
+        "topLeft",
+        "top",
+        "topRight",
+        "left",
+        "center",
+        "right",
+        "bottomLeft",
+        "bottom",
+        "bottomRight",
+    ] {
+        dock.append(
+            &MenuItem::with_id(
+                app,
+                format!("pin|{id}|dock:{anchor}"),
+                text(&format!("window.menu.anchors.{anchor}")),
+                true,
+                None::<&str>,
+            )
+            .map_err(failed)?,
+        )
+        .map_err(failed)?;
+    }
+    menu.append(&dock).map_err(failed)?;
     menu.append(&PredefinedMenuItem::separator(app).map_err(failed)?)
         .map_err(failed)?;
     // 页面设置直达管理界面对应弹窗；底部只保留设置弹窗没有的生命周期操作。

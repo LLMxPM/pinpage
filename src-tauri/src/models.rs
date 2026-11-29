@@ -4,8 +4,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 mod editor;
+mod folder;
 mod workspace;
-pub use editor::{PinContentInput, PresetInput, WindowChange, WindowPatch};
+pub use editor::{PendingPinSettings, PinContentInput, PresetInput, WindowChange, WindowPatch};
+pub use folder::FolderRoot;
 pub use workspace::{GestureModifier, Settings, SettingsInput, WorkspaceSettings, SCHEMA_VERSION};
 
 /// 用户语言偏好，随配置持久化；`system` 表示由平台解析。
@@ -65,6 +67,17 @@ fn default_enabled() -> bool {
     true
 }
 
+/// 空显示器标识沿用绝对物理坐标；边距按目标工作区的逻辑像素保存。
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Placement {
+    pub monitor_id: String,
+    pub from_right: bool,
+    pub from_bottom: bool,
+    pub margin_x: u32,
+    pub margin_y: u32,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PinConfig {
@@ -75,6 +88,8 @@ pub struct PinConfig {
     pub height: f64,
     pub x: Option<i32>,
     pub y: Option<i32>,
+    #[serde(default)]
+    pub placement: Placement,
     pub scale: f64,
     pub always_on_top: bool,
     pub decorations: bool,
@@ -100,12 +115,23 @@ pub struct PinConfig {
     /// 页面自己的预设列表，ID 只需在本页内唯一；v1 全局库已在加载时迁移。
     #[serde(default, deserialize_with = "lenient_pin_presets")]
     pub presets: Vec<WindowPreset>,
-    /// 内容页文件夹能力的授权根目录；仅 Rust 持有，不随页面包导出，更换来源时清除。
+    /// 内容页的有序文件夹授权；真实路径仅由 Rust 持有。
     #[serde(default)]
-    pub folder_root: Option<String>,
+    pub folder_roots: Vec<FolderRoot>,
+    #[serde(default)]
+    pub net_grants: Vec<crate::net::Grant>,
+    /// 仅管理快照填写组合风险标志，持久化配置始终省略此字段。
+    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
+    pub has_folder_access: Option<bool>,
 }
 
 impl PinConfig {
+    /// 重新选择或替换来源时同步撤销全部个人授权。
+    pub fn clear_source_grants(&mut self) {
+        self.folder_roots.clear();
+        self.net_grants.clear();
+    }
+
     /// 桌面模式使用无边框，浮动模式保留用户选择的系统边框。
     pub fn effective_decorations(&self) -> bool {
         self.mode == WindowMode::Floating && self.decorations
@@ -128,6 +154,14 @@ where
 ///
 /// 位置使用目标显示器工作区内的归一化比例 `fx`/`fy`，0 表示贴左或贴上、
 /// 1 表示贴右或贴下，避免绝对坐标在换屏或改 DPI 后失效。
+fn default_center() -> f64 {
+    0.5
+}
+
+fn default_apply_position() -> bool {
+    true
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PresetFields {
@@ -137,15 +171,21 @@ pub struct PresetFields {
     pub rounded: bool,
     #[serde(default)]
     pub transparent_background: bool,
+    #[serde(default)]
     pub position_locked: bool,
     pub size_locked: bool,
     pub width: f64,
     pub height: f64,
+    #[serde(default = "default_center")]
     pub fx: f64,
+    #[serde(default = "default_center")]
     pub fy: f64,
     /// 全屏项在应用时按目标显示器整屏尺寸换算；普通预设沿用表中的宽高。
     #[serde(default)]
     pub fullscreen: bool,
+    /// 是否在应用该预设时同时设置位置与位置锁；缺省为 true 以兼容旧配置与旧页面包。
+    #[serde(default = "default_apply_position")]
+    pub apply_position: bool,
 }
 
 /// 用户自定义预设，随所属页面持久化；不再附带只读内置项。
@@ -213,6 +253,7 @@ pub enum PlatformDragModifier {
 #[serde(rename_all = "camelCase")]
 pub struct PlatformCapabilities {
     pub desktop_mode: bool,
+    pub system_proxy: bool,
     pub rounded: bool,
     pub transparent_background: bool,
     pub position_lock: bool,

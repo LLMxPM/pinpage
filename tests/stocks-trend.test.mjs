@@ -5,10 +5,10 @@ import {
   parseTrend,
   sanitizeTrend,
   sessionMinute,
-} from '../examples/stocks/site/trend-provider.js';
-import { chartGeometry, sessionLabel } from '../examples/stocks/site/chart.js';
-import { createTrendController } from '../examples/stocks/site/trend-controller.js';
-import { defaults, loadState } from '../examples/stocks/site/store.js';
+} from '../examples/stocks/site/modules/trend-provider.js';
+import { chartGeometry, sessionLabel } from '../examples/stocks/site/modules/chart.js';
+import { createTrendController } from '../examples/stocks/site/modules/trend-controller.js';
+import { defaults, loadState } from '../examples/stocks/site/modules/store.js';
 const NOW = Date.parse('2026-11-11T15:10:00+08:00');
 
 /** 构造供应商形状的响应；分钟数据独立于即时价格，不依赖外网。 */
@@ -84,7 +84,7 @@ test('横轴按已取得分钟范围缩放，中间缺失分钟不压缩成等�
   assert.equal(geometry.endMinute, 10);
   const [a, b, c] = geometry.points;
   assert(Math.abs((c.x - b.x) / (b.x - a.x) - 9) < 1e-9);
-  assert.equal(c.x, 597);
+  assert.equal(c.x, 596);
 });
 
 test('缓存过滤越界日期、价格与不属于当前自选的趋势，兼容旧版偏好', (t) => {
@@ -114,8 +114,6 @@ test('缓存过滤越界日期、价格与不属于当前自选的趋势，兼�
   let raw = {
     symbols: ['sz000001'],
     theme: 'light',
-    surface: 'bare',
-    surfaceOpacity: 0,
     selectedSymbol: 'sh000001',
     trends: [parseTrend(response(), 'sh000001', NOW)],
   };
@@ -127,12 +125,11 @@ test('缓存过滤越界日期、价格与不属于当前自选的趋势，兼�
     let state = loadState().state;
     assert.equal(state.selectedSymbol, 'sz000001');
     assert.equal(state.trends.length, 0);
-    assert.equal(state.surfaceOpacity, 82);
-    assert.equal(state.showTrend, true);
-    raw = { ...raw, showTrend: false, surfaceOpacity: 35 };
+    assert.equal(state.theme, 'glass-light');
+    assert.equal(state.visible.trend, true);
+    raw = { ...raw, showTrend: false };
     state = loadState().state;
-    assert.equal(state.showTrend, false);
-    assert.equal(state.surfaceOpacity, 35);
+    assert.equal(state.visible.trend, false);
   } finally {
     if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
     else delete globalThis.localStorage;
@@ -166,7 +163,7 @@ test('普通趋势刷新按分钟节流，手动刷新也不突破三秒间隔',
   now += 30001;
   await controller.refresh();
   assert.equal(fetch.mock.callCount(), 3);
-  state.showTrend = false;
+  state.visible.trend = false;
   now += 61000;
   await controller.refresh();
   assert.equal(fetch.mock.callCount(), 3);

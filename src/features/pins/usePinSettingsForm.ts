@@ -25,7 +25,15 @@ export function pinToInput(pin: PinConfig): PinSettingsInput {
 /// 只返回窗口可编辑字段，撤销与即时提交不会触碰内容和开启状态。
 export function windowValues(pin: PinConfig): WindowValues {
   const { name: _name, source: _source, preset: _preset, ...values } = pinToInput(pin);
-  return values;
+  return {
+    ...values,
+    monitorId: '',
+    fromRight: false,
+    fromBottom: false,
+    marginX: 0,
+    marginY: 0,
+    ...pin.placement,
+  };
 }
 
 /// 同步当前页面的可编辑字段；切换页面时重置，原页面回传时只更新未改动字段。

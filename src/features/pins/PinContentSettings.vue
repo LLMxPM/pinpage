@@ -17,6 +17,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   error: [error: UiMessage];
   dirty: [value: boolean];
+  sourceDirty: [value: boolean];
   pending: [value: boolean];
 }>();
 const { t } = useI18n();
@@ -30,6 +31,11 @@ const currentEntry = computed(() =>
   props.pin.source.kind === 'bundled' ? props.pin.source.entry : '',
 );
 watch(dirty, (value) => emit('dirty', value), { immediate: true });
+watch(
+  () => draft.dirty,
+  (value) => emit('sourceDirty', value),
+  { immediate: true },
+);
 watch(
   () => draft.choosing,
   (value) => emit('pending', value),

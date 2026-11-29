@@ -199,6 +199,26 @@
   color: var(--accent);
   font-weight: 500;
 }
+.menu-popup .menu-dock-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px 6px 6px;
+}
+.menu-popup .menu-dock-grid button {
+  justify-content: center;
+  text-align: center;
+  padding: 5px 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #fff;
+  color: #465466;
+  font-size: 11.5px;
+}
+.menu-popup .menu-dock-grid button:hover:not(:disabled) {
+  border-color: #c7d1dc;
+  background: #f7f9fb;
+}
 .menu-divider {
   border-top: 1px solid var(--line);
   margin: 5px 3px;

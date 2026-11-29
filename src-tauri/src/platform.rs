@@ -1,6 +1,8 @@
 // 功能：声明各平台窗口能力、执行统一校验，并提供 Windows 原生策略与安全回退。
 pub mod navigation;
 #[cfg(windows)]
+pub mod network_proxy;
+#[cfg(windows)]
 use crate::models::PlatformDragModifier;
 use crate::{
     errors::AppMessage,
@@ -9,6 +11,10 @@ use crate::{
 use tauri::AppHandle;
 #[cfg(windows)]
 mod appearance;
+#[cfg(windows)]
+mod monitor;
+#[cfg(windows)]
+pub(crate) use monitor::device_id;
 pub mod autostart;
 #[cfg(windows)]
 mod caption;
@@ -35,6 +41,7 @@ mod window_policy;
 pub fn capabilities() -> PlatformCapabilities {
     PlatformCapabilities {
         desktop_mode: true,
+        system_proxy: true,
         rounded: true,
         transparent_background: true,
         position_lock: true,
@@ -65,6 +72,7 @@ pub fn capabilities() -> PlatformCapabilities {
 fn floating_capabilities() -> PlatformCapabilities {
     PlatformCapabilities {
         desktop_mode: false,
+        system_proxy: false,
         rounded: false,
         transparent_background: false,
         position_lock: false,
@@ -84,11 +92,13 @@ fn supports_pin(capabilities: PlatformCapabilities, pin: &PinConfig) -> bool {
 }
 
 /// 预设是否能在当前平台完整应用，避免通过菜单或 IPC 绕过前端裁剪。
+/// 不含位置的预设不应用位置锁，因此仅在应用位置时校验 `position_lock`。
 fn supports_preset(capabilities: PlatformCapabilities, fields: &PresetFields) -> bool {
+    let with_position = fields.apply_position || fields.fullscreen;
     (fields.mode == WindowMode::Floating || capabilities.desktop_mode)
         && (!fields.rounded || capabilities.rounded)
         && (!fields.transparent_background || capabilities.transparent_background)
-        && (!fields.position_locked || capabilities.position_lock)
+        && (!with_position || !fields.position_locked || capabilities.position_lock)
         && (!fields.size_locked || capabilities.size_lock)
 }
 
@@ -183,11 +193,11 @@ fn apply_supported(window: &tauri::WebviewWindow, pin: &PinConfig) -> Result<(),
         .and_then(|_| {
             window.set_always_on_top(pin.mode == WindowMode::Floating && pin.always_on_top)
         })
-        .and_then(|_| window.set_size(LogicalSize::new(pin.width, pin.height)))
         .and_then(|_| match (pin.x, pin.y) {
             (Some(x), Some(y)) => window.set_position(PhysicalPosition::new(x, y)),
             _ => Ok(()),
         })
+        .and_then(|_| window.set_size(LogicalSize::new(pin.width, pin.height)))
         .map_err(|error| AppMessage::new("errors.windowApplyFailed").detail(error))
 }
 

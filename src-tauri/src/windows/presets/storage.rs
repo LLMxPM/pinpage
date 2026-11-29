@@ -155,8 +155,10 @@ pub fn capture(
     pin: &PinConfig,
     name: &str,
     id: &str,
+    apply_position: Option<bool>,
 ) -> Result<String, AppMessage> {
-    let fields = snapshot_fields(app, pin)?;
+    let mut fields = snapshot_fields_with(app, pin, apply_position.unwrap_or(true))?;
+    super::normalize(&mut fields);
     transaction(app, &pin.id, |saved| {
         let id = put_pin(
             saved,
@@ -172,13 +174,20 @@ pub fn capture(
 }
 
 /// 把已生效窗口状态另存或覆盖页面自己的模板，成功后标记当前窗口匹配该模板。
+/// 新建默认不绑定位置；覆盖时未显式指定则沿用原模板的位置设置。
 pub fn save(
     app: &AppHandle,
     pin: &PinConfig,
     name: &str,
     id: Option<&str>,
+    apply_position: Option<bool>,
 ) -> Result<String, AppMessage> {
-    let fields = snapshot_fields(app, pin)?;
+    let with_position = apply_position.unwrap_or_else(|| {
+        id.and_then(|target| super::find(pin, target))
+            .is_some_and(|preset| preset.fields.apply_position)
+    });
+    let mut fields = snapshot_fields_with(app, pin, with_position)?;
+    super::normalize(&mut fields);
     let pin_id = pin.id.clone();
     transaction(app, &pin_id, |saved| {
         let id = write_pin(
@@ -199,8 +208,17 @@ pub fn delete(app: &AppHandle, pin_id: &str, id: &str) -> Result<(), AppMessage>
     transaction(app, pin_id, |pin| delete_pin(pin, id))
 }
 
-/// 读取页面当前状态并折算为归一化位置；页面关闭时按保存的几何与缩放估算。
+/// 读取页面当前状态并折算为归一化位置（默认含位置，供页面包导出默认布局复用）。
 pub fn snapshot_fields(app: &AppHandle, pin: &PinConfig) -> Result<PresetFields, AppMessage> {
+    snapshot_fields_with(app, pin, true)
+}
+
+/// 读取页面当前状态并折算为归一化位置；页面关闭时按保存的几何与缩放估算。
+pub(super) fn snapshot_fields_with(
+    app: &AppHandle,
+    pin: &PinConfig,
+    apply_position: bool,
+) -> Result<PresetFields, AppMessage> {
     let scale = if pin.scale > 0.1 { pin.scale } else { 1. };
     let (x, y, width, height, logical_width, logical_height) = match app.get_webview_window(&pin.id)
     {
@@ -234,15 +252,18 @@ pub fn snapshot_fields(app: &AppHandle, pin: &PinConfig) -> Result<PresetFields,
             pin.height.round(),
         ),
     };
-    let monitor = app
-        .monitor_from_point(x as f64 + width as f64 / 2., y as f64 + height as f64 / 2.)
-        .ok()
-        .flatten()
-        .or_else(|| app.primary_monitor().ok().flatten())
-        .ok_or_else(|| AppMessage::new("errors.windowRestoreFailed"))?;
-    let area = monitor.work_area();
-    let room_width = (area.size.width as i32 - width).max(1);
-    let room_height = (area.size.height as i32 - height).max(1);
+    let screens = super::super::screens::list(app)?;
+    let rect = super::super::screens::Rect {
+        x,
+        y,
+        w: width as u32,
+        h: height as u32,
+    };
+    let area = super::super::screens::target(&screens, &pin.placement.monitor_id, rect)
+        .ok_or_else(|| AppMessage::new("errors.windowRestoreFailed"))?
+        .work;
+    let room_width = (i64::from(area.w) - i64::from(width)).max(1);
+    let room_height = (i64::from(area.h) - i64::from(height)).max(1);
     Ok(PresetFields {
         mode: pin.mode,
         always_on_top: pin.always_on_top,
@@ -253,12 +274,13 @@ pub fn snapshot_fields(app: &AppHandle, pin: &PinConfig) -> Result<PresetFields,
         size_locked: pin.size_locked,
         width: logical_width,
         height: logical_height,
-        fx: ((x - area.position.x) as f64 / room_width as f64).clamp(0., 1.),
-        fy: ((y - area.position.y) as f64 / room_height as f64).clamp(0., 1.),
+        fx: ((i64::from(x) - i64::from(area.x)) as f64 / room_width as f64).clamp(0., 1.),
+        fy: ((i64::from(y) - i64::from(area.y)) as f64 / room_height as f64).clamp(0., 1.),
         fullscreen: pin
             .preset
             .as_deref()
             .and_then(|id| super::find(pin, id))
             .is_some_and(|preset| preset.fields.fullscreen),
+        apply_position,
     })
 }

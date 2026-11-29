@@ -1,4 +1,9 @@
 // 功能：装配应用状态、本地资源协议、托盘及会话恢复。
+// 库单测不是 Cargo 的集成测试目标，需显式链接 Tauri 生成的 Common Controls 6 清单。
+#[cfg(all(test, windows, target_env = "msvc"))]
+#[link(name = "resource", kind = "static", modifiers = "-bundle")]
+extern "C" {}
+
 mod automation;
 mod commands;
 mod content;
@@ -10,6 +15,7 @@ mod host;
 mod i18n;
 mod import;
 mod models;
+mod net;
 mod package;
 mod pathguard;
 mod platform;
@@ -27,6 +33,7 @@ use tauri::Manager;
 
 /// 启动应用；关闭所有窗口后由托盘继续管理，显式退出时保存会话。
 pub fn run() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let context = tauri::generate_context!();
     // 默认开发运行使用独立标识；显式验证标识保持调用方选择，Release 继续使用正式标识。
     #[cfg(debug_assertions)]
@@ -76,8 +83,17 @@ pub fn run() {
             commands::quit_app,
             commands::host::host_info,
             commands::host::system_stats,
+            commands::net::net_grants,
+            commands::net::net_request_grant,
+            commands::net::net_revoke,
+            commands::net::net_fetch,
+            commands::net::manage_net_grant,
+            commands::net::manage_net_revoke,
             commands::folder::folder_pick,
+            commands::folder::folder_roots,
+            commands::folder::folder_revoke,
             commands::folder::folder_list,
+            commands::folder::folder_recent,
             commands::folder::folder_open,
             commands::folder::folder_reveal
         ])
@@ -98,6 +114,7 @@ pub fn run() {
             tray::create(app.handle())?;
             let settings = app.state::<AppState>().settings.lock().unwrap().clone();
             platform::start(app.handle());
+            windows::geometry::start(app.handle());
             // 系统监控共享采样器：所有页面读同一份缓存，退出标记置位后结束。
             host::start_sampler(app.handle());
             // 托盘启动适用于已有会话，也便于独立采样内容窗口的资源开销。

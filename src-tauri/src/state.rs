@@ -16,6 +16,7 @@ use std::{
 use tauri::{AppHandle, Emitter, Manager};
 
 pub struct AppState {
+    pub net: crate::net::runtime::Runtime,
     pub operation: Mutex<()>,
     pub settings: Mutex<Settings>,
     pub runtime: Mutex<HashMap<String, PinRuntime>>,
@@ -27,7 +28,7 @@ pub struct AppState {
     /// 正在导出的页面 ID，只有这些页面可以回传数据。
     pub export_pending: Mutex<HashSet<String>>,
     /// 窗口菜单签发的「页面设置」直达意图；管理窗口取走后立即清空，不写入配置。
-    pub pending_pin_settings: Mutex<Option<String>>,
+    pub pending_pin_settings: Mutex<Option<crate::models::PendingPinSettings>>,
     /// 已回传的页面数据，导出命令取走后立即清空。
     pub export_data: Mutex<HashMap<String, String>>,
     /// 共享系统采样器的最新快照；内容页监控命令只读缓存，不触发采样。
@@ -65,8 +66,7 @@ impl AppState {
             }
             Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes) {
                 Ok(value)
-                    if value.schema_version == crate::models::SCHEMA_VERSION
-                        || value.schema_version == 1 =>
+                    if (1..=crate::models::SCHEMA_VERSION).contains(&value.schema_version) =>
                 {
                     value
                 }
@@ -106,8 +106,9 @@ impl AppState {
                     }
                 }
             }
-            settings.schema_version = crate::models::SCHEMA_VERSION;
         }
+        // v2 → v3：页面反序列化已将旧的单根授权转成有序列表。
+        settings.schema_version = crate::models::SCHEMA_VERSION;
         settings.window_presets.clear();
         // 配置可能来自 Windows：加载时先降级到当前平台可用的组合，避免恢复会话反复失败。
         let mut fallback = false;
@@ -129,6 +130,7 @@ impl AppState {
         }
         let locale = i18n::resolve(settings.locale);
         Self {
+            net: Default::default(),
             operation: Mutex::new(()),
             #[cfg(windows)]
             appearances: Mutex::new(HashMap::new()),
@@ -154,7 +156,11 @@ impl AppState {
 
     /// 汇总配置及短期运行态，管理界面重建后可重新读取。
     pub fn snapshot(&self) -> Snapshot {
-        let settings = self.settings.lock().unwrap().clone();
+        let mut settings = self.settings.lock().unwrap().clone();
+        for pin in &mut settings.pins {
+            pin.has_folder_access = (!pin.folder_roots.is_empty()).then_some(true);
+            pin.folder_roots.clear();
+        }
         Snapshot {
             settings,
             runtime: self.runtime.lock().unwrap().clone(),

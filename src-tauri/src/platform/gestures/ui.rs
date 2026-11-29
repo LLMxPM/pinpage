@@ -28,6 +28,25 @@ struct Capture {
 }
 thread_local! { static CAPTURE: Cell<Option<Capture>> = const { Cell::new(None) }; }
 
+thread_local! { static NATIVE_START: Cell<Option<(usize,RECT)>> = const { Cell::new(None) }; }
+
+/// 仅在真实交互导致外框变化时提交边距，单击和系统搬移不改变首选屏。
+fn remember_move(hwnd: HWND, instance: usize, start: RECT) {
+    let mut end = RECT::default();
+    if unsafe { GetWindowRect(hwnd, &mut end) } == 0
+        || (start.left, start.top, start.right, start.bottom)
+            == (end.left, end.top, end.right, end.bottom)
+    {
+        return;
+    }
+    if let Some(window) = APP
+        .get()
+        .and_then(|app| target_for(instance).and_then(|t| app.get_webview_window(&t.id)))
+    {
+        crate::windows::geometry::remember_drag(&window);
+    }
+}
+
 /// 私有消息窗口只收本应用手势请求，不显示、不授予网页访问入口，进程退出时由系统释放。
 pub fn create_broker() -> Result<(), String> {
     unsafe {
@@ -184,6 +203,9 @@ fn finish(token: usize, point: POINT) {
         .filter(|active| active.token == token)
     {
         move_to(active, point);
+        if active.left {
+            remember_move(active.hwnd, active.instance, active.origin);
+        }
         CAPTURE.with(|slot| slot.set(None));
         unsafe {
             if GetCapture() == active.hwnd {
@@ -271,6 +293,20 @@ unsafe extern "system" fn window_proc(
         .with(Cell::get)
         .filter(|active| active.instance == instance);
     match message {
+        WM_ENTERSIZEMOVE => {
+            let mut start = RECT::default();
+            if GetWindowRect(hwnd, &mut start) != 0 {
+                NATIVE_START.with(|s| s.set(Some((instance, start))));
+            }
+        }
+        WM_EXITSIZEMOVE => {
+            if let Some((_, start)) = NATIVE_START
+                .with(Cell::take)
+                .filter(|(owner, _)| *owner == instance)
+            {
+                remember_move(hwnd, instance, start);
+            }
+        }
         // Wry 默认把宿主焦点转给 WebView；只在手势期间延后，否则宿主收不到 Esc。
         WM_SETFOCUS if active.is_some() => return 0,
         WM_MOUSEMOVE if active.is_some() => {

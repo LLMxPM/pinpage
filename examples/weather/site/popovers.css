@@ -1,0 +1,279 @@
+/*
+  文件功能：天气工具浮层（城市搜索/管理、设置面板、气象预警）与极简模式右上角悬浮小图标样式。
+*/
+
+/* 浮层（城市选择 / 设置 / 预警） */
+.popover-panel {
+  position: absolute;
+  inset: 8px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.popover-panel.is-compact {
+  inset: auto 10px 10px 10px;
+  max-height: calc(100% - 20px);
+}
+
+.popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.popover-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.popover-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.popover-subtitle,
+.setting-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.popover-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  min-height: 0;
+}
+
+.search-row {
+  display: flex;
+}
+
+.text-input {
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.text-input:focus {
+  border-color: var(--accent);
+}
+
+.city-list-area {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 126px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.city-option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--chip-bg);
+}
+
+.city-option-row.is-active {
+  background: var(--accent-soft);
+}
+
+.city-pick-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.city-sub {
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.city-remove-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.city-remove-btn:hover {
+  color: var(--danger);
+}
+
+.hot-cities-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.hot-city-chip {
+  padding: 3px 8px;
+  border: none;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.hot-city-chip:hover {
+  background: var(--chip-hover);
+  color: var(--text-primary);
+}
+
+.setting-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.choice-pill,
+.toggle-btn {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+.choice-pill.is-active,
+.toggle-btn[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.setting-row-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.is-grant-box {
+  padding-top: 6px;
+  border-top: 1px solid var(--border-color);
+}
+
+.grant-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.grant-status-text {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.alarm-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.alarm-detail-item {
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+}
+
+.alarm-detail-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--warn);
+}
+
+.alarm-detail-body {
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+/* 极简模式右上角悬浮图标默认隐藏 */
+.minimal-corner-actions {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  z-index: 15;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.corner-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 3.5px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.corner-icon-btn:hover {
+  background: var(--chip-hover);
+  color: var(--text-primary);
+}

@@ -97,6 +97,9 @@ fn apply(state: &AppState, values: &WorkspaceSettings) {
     settings.locale = values.locale;
     settings.gesture_modifier = values.gesture_modifier;
     settings.restore_session = values.restore_session;
+    if let Some(follow) = values.follow_system_proxy {
+        settings.follow_system_proxy = follow;
+    }
 }
 
 /// 按新的有效语言刷新托盘和管理窗口标题；操作锁已释放，菜单重建不会与状态读取相互等待。

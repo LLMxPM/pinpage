@@ -23,6 +23,8 @@
     "allow-update-pin",
     "allow-update-window",
     "allow-update-content",
+    "allow-manage-net-grant",
+    "allow-manage-net-revoke",
     "allow-write-preset",
     "allow-save-preset",
     "allow-delete-preset",

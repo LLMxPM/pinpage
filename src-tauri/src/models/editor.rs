@@ -26,6 +26,11 @@ pub struct WindowPatch {
     pub height: Option<f64>,
     pub x: Option<i32>,
     pub y: Option<i32>,
+    pub monitor_id: Option<String>,
+    pub from_right: Option<bool>,
+    pub from_bottom: Option<bool>,
+    pub margin_x: Option<u32>,
+    pub margin_y: Option<u32>,
 }
 
 /// 内容修改与窗口设置隔离，来源缺省表示不导航、不复制副本。
@@ -43,4 +48,12 @@ pub struct PresetInput {
     pub name: String,
     #[serde(flatten)]
     pub fields: PresetFields,
+}
+
+/// 窗口菜单签发的「页面设置」直达意图；可选要求自动展开命名输入框。
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingPinSettings {
+    pub id: String,
+    pub save_preset: bool,
 }

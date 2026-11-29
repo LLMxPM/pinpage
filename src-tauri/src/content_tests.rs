@@ -41,6 +41,10 @@ fn validates_network_urls() {
         "https://example.com/"
     );
     assert_eq!(
+        normalize_url("https://pinpage.example.com/").unwrap(),
+        "https://pinpage.example.com/"
+    );
+    assert_eq!(
         normalize_url("localhost:3000/tool").unwrap(),
         "http://localhost:3000/tool"
     );
@@ -55,6 +59,9 @@ fn validates_network_urls() {
         "ftp://example.com",
         "javascript:alert(1)",
         "https://user:pass@example.com",
+        "http://pinpage.p-one.localhost/",
+        "https://pinpage.p-one.localhost/",
+        "http://pinpage.localhost/",
     ] {
         assert!(normalize_url(value).is_err(), "应拒绝 {value}");
     }
@@ -87,25 +94,70 @@ fn bounds_local_resources() {
 }
 
 #[test]
-/// 导入入口生成以页面 ID 为主机的地址，兄弟窗口不能互相访问。
+/// 导入入口生成以 `{页面 ID}.localhost` 为主机的地址，兄弟窗口和旧来源格式不能互相访问。
 fn validates_bundled_origins() {
     let source = PageSource::Bundled {
         entry: "index.html".into(),
     };
     let url = source_url("p-one", &source).unwrap();
-    assert_eq!(url.as_str(), "pinpage://p-one/index.html");
+    assert_eq!(url.as_str(), "pinpage://p-one.localhost/index.html");
     assert!(navigation_allowed("p-one", &source, &url));
     assert!(navigation_allowed(
+        "p-one",
+        &source,
+        &Url::parse("http://pinpage.p-one.localhost/index.html").unwrap()
+    ));
+    assert!(!navigation_allowed(
+        "p-one",
+        &source,
+        &Url::parse("pinpage://p-one/index.html").unwrap()
+    ));
+    assert!(!navigation_allowed(
         "p-one",
         &source,
         &Url::parse("http://pinpage.p-one/index.html").unwrap()
     ));
     assert!(!navigation_allowed("p-two", &source, &url));
     assert!(!navigation_allowed(
+        "p-two",
+        &source,
+        &Url::parse("http://pinpage.p-two.localhost/index.html").map_or_else(
+            |_| unreachable!(),
+            |_| Url::parse("http://pinpage.p-one.localhost/index.html").unwrap()
+        )
+    ));
+    assert!(!navigation_allowed(
         "p-one",
         &source,
         &Url::parse("https://example.com").unwrap()
     ));
+    let remote = PageSource::Url {
+        url: "https://example.com/".into(),
+    };
+    assert!(navigation_allowed(
+        "p-one",
+        &remote,
+        &Url::parse("https://pinpage.example.com/").unwrap()
+    ));
+    assert!(!navigation_allowed(
+        "p-one",
+        &remote,
+        &Url::parse("http://pinpage.p-one.localhost/").unwrap()
+    ));
+    assert!(!navigation_allowed(
+        "p-one",
+        &remote,
+        &Url::parse("https://pinpage.p-one.localhost/").unwrap()
+    ));
+    assert!(!navigation_allowed(
+        "p-one",
+        &remote,
+        &Url::parse("http://pinpage.localhost/").unwrap()
+    ));
+    assert_eq!(
+        restore_url("p-one", "index.html").unwrap().as_str(),
+        "pinpage://p-one.localhost/__pinpage__/restore.html?entry=index.html"
+    );
     // 入口必须是纯相对路径，越界路径在生成地址前就被拒绝。
     // Unix 也拒绝盘符式名称、反斜杠和 ADS，与后续资源协议的路径规则保持一致。
     for entry in [

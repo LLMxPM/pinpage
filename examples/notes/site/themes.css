@@ -1,0 +1,88 @@
+/*
+  文件功能：随手便签桌面小组件三套外观主题色板、统一整卡边界与内槽变量。
+  说明：从 style.css 拆分独立主题文件，与全系桌面小组件保持一致的外框高光与靛蓝语义识别色。
+*/
+
+.desk-shell {
+  --outer-bg: 245 247 250;
+  --surface-bg: rgb(255 255 255 / 0.84);
+  --surface-elevated: rgb(255 255 255 / 0.94);
+  --surface-modal: #ffffff;
+  --surface-subtle: rgb(241 245 249 / 0.76);
+  --panel-border: rgb(15 23 42 / 0.16);
+  --panel-highlight: inset 0 1px 0 rgb(255 255 255 / 0.88), inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  --slot-bg: rgb(15 23 42 / 0.042);
+  --slot-bg-elevated: rgb(255 255 255 / 0.72);
+  --slot-border: rgb(15 23 42 / 0.085);
+  --track-bg: rgb(15 23 42 / 0.09);
+  --border-color: rgb(15 23 42 / 0.1);
+  --border-strong: rgb(15 23 42 / 0.2);
+  --text-primary: #1e293b;
+  --text-secondary: #526074;
+  --text-muted: #7c8b9e;
+  --accent: #2563eb;
+  --accent-soft: rgb(37 99 235 / 0.12);
+  --accent-text: #ffffff;
+  --brand-color: #4f46e5;
+  --brand-soft: rgb(79 70 229 / 0.12);
+  --brand-glow: rgb(79 70 229 / 0.085);
+  --danger: #dc2626;
+  --star: #d97706;
+  --shadow-sm: 0 2px 10px rgb(15 23 42 / 0.06);
+}
+
+.desk-shell[data-theme='glass-dark'] {
+  --outer-bg: 15 23 42;
+  --surface-bg: rgb(22 30 46 / 0.85);
+  --surface-elevated: rgb(32 42 62 / 0.94);
+  --surface-modal: #1e293b;
+  --surface-subtle: rgb(38 49 71 / 0.78);
+  --panel-border: rgb(255 255 255 / 0.17);
+  --panel-highlight: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  --slot-bg: rgb(255 255 255 / 0.055);
+  --slot-bg-elevated: rgb(255 255 255 / 0.095);
+  --slot-border: rgb(255 255 255 / 0.095);
+  --track-bg: rgb(255 255 255 / 0.11);
+  --border-color: rgb(255 255 255 / 0.12);
+  --border-strong: rgb(255 255 255 / 0.24);
+  --text-primary: #f1f5f9;
+  --text-secondary: #b8c4d6;
+  --text-muted: #8494aa;
+  --accent: #60a5fa;
+  --accent-soft: rgb(96 165 250 / 0.18);
+  --accent-text: #0f172a;
+  --brand-color: #818cf8;
+  --brand-soft: rgb(129 140 248 / 0.18);
+  --brand-glow: rgb(129 140 248 / 0.12);
+  --danger: #f87171;
+  --star: #fbbf24;
+  --shadow-sm: 0 4px 16px rgb(0 0 0 / 0.28);
+}
+
+.desk-shell[data-theme='paper-warm'] {
+  --outer-bg: 247 240 220;
+  --surface-bg: rgb(254 249 234 / 0.9);
+  --surface-elevated: rgb(255 252 242 / 0.96);
+  --surface-modal: #fffcf2;
+  --surface-subtle: rgb(244 235 211 / 0.8);
+  --panel-border: rgb(120 90 40 / 0.22);
+  --panel-highlight: inset 0 1px 0 rgb(255 253 245 / 0.86), inset 0 0 0 1px rgb(255 252 242 / 0.36);
+  --slot-bg: rgb(120 90 40 / 0.06);
+  --slot-bg-elevated: rgb(255 252 242 / 0.8);
+  --slot-border: rgb(120 90 40 / 0.12);
+  --track-bg: rgb(120 90 40 / 0.12);
+  --border-color: rgb(120 90 40 / 0.15);
+  --border-strong: rgb(120 90 40 / 0.28);
+  --text-primary: #3b2f1e;
+  --text-secondary: #6b5940;
+  --text-muted: #938063;
+  --accent: #b45309;
+  --accent-soft: rgb(180 83 9 / 0.12);
+  --accent-text: #ffffff;
+  --brand-color: #9a3412;
+  --brand-soft: rgb(154 52 18 / 0.12);
+  --brand-glow: rgb(180 83 9 / 0.08);
+  --danger: #b91c1c;
+  --star: #d97706;
+  --shadow-sm: 0 2px 10px rgb(80 55 20 / 0.08);
+}

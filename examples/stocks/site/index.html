@@ -1,9 +1,12 @@
-<!-- 功能：提供自适应自选行情、真实分时趋势和透明桌面外观设置。 -->
+<!--
+  文件功能：PinPage 自选行情桌面小组件 HTML 主入口（纯真实腾讯财经报价与当日分时）。
+  说明：遵守严格 CSP，零内联脚本与内联事件，自适应桌面标准/紧凑/置顶迷你与极简迷你布局。
+-->
 <!doctype html>
-<html lang="zh-CN" data-theme="dark" data-surface="card" data-trend="true">
+<html lang="zh-CN">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://qt.gtimg.cn https://web.ifzq.gtimg.cn; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
@@ -11,199 +14,356 @@
     <title>自选行情</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
-    <link rel="stylesheet" href="./quotes.css" />
-    <link rel="stylesheet" href="./chart.css" />
-    <link rel="stylesheet" href="./responsive.css" />
-    <link rel="stylesheet" href="./settings.css" />
-    <link rel="stylesheet" href="./list-controls.css" />
+    <link rel="stylesheet" href="./themes.css" />
+    <link rel="stylesheet" href="./settings-responsive.css" />
   </head>
   <body>
-    <main class="widget">
-      <header class="heading">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true"
-            ><svg viewBox="0 0 24 24"><path d="m3 16 5-5 4 3 7-8M14 6h5v5" /></svg
-          ></span>
-          <div>
-            <p class="eyebrow">MARKET WATCH</p>
-            <h1>自选行情</h1>
-          </div>
-        </div>
-        <div class="actions">
-          <button id="refresh" class="icon-button" aria-label="刷新行情" title="刷新行情">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7" />
-            </svg>
-          </button>
-          <button id="settings" class="icon-button" aria-label="行情设置" title="行情设置">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 7h16M4 17h16" />
-              <circle cx="9" cy="7" r="2.5" />
-              <circle cx="15" cy="17" r="2.5" />
-            </svg>
-          </button>
-        </div>
-      </header>
-      <div class="connection">
-        <span id="connection-state" role="status">正在连接</span
-        ><span id="layout-label">标准布局</span>
-      </div>
-      <p id="notice" class="notice" role="status" hidden></p>
-      <div class="dashboard">
-        <section id="market-panel" class="market-panel" aria-label="选中标的与趋势">
-          <div class="market-heading">
-            <div>
-              <p id="selected-market" class="market-code">—</p>
-              <h2 id="selected-name">等待行情</h2>
+    <main
+      class="desk-shell"
+      data-theme="glass-light"
+      data-colors="redUp"
+      aria-label="自选行情小组件"
+    >
+      <div class="desk-panel">
+        <!-- 单行整合顶栏：品牌徽标与状态点 + 自选/分时模式切换 + 非交易轻量徽章 + 核心按钮（含轮播开关） -->
+        <header class="desk-header">
+          <div class="header-brand">
+            <span class="brand-badge" aria-hidden="true">
+              <span id="brandIconSlot" class="brand-icon-slot"></span>
+              <span id="statusDot" class="brand-dot"></span>
+            </span>
+            <div
+              id="headerModeTabs"
+              class="header-mode-tabs"
+              role="tablist"
+              aria-label="行情视图切换"
+            >
+              <button
+                id="tabListBtn"
+                class="nav-tab is-active"
+                type="button"
+                role="tab"
+                data-tab="list"
+                aria-selected="true"
+              >
+                自选<span id="watchCountBadge" class="tab-badge">0</span>
+              </button>
+              <button
+                id="tabTrendBtn"
+                class="nav-tab"
+                type="button"
+                role="tab"
+                data-tab="trend"
+                aria-selected="false"
+              >
+                分时
+              </button>
             </div>
-            <span class="session-tag">分时</span>
+            <h1 id="headerTitleText" class="brand-title">自选行情</h1>
+            <span
+              id="sessionChip"
+              class="header-chip"
+              title="非当日交易时段，当前展示最近收盘行情"
+              hidden
+            >
+              休市
+            </span>
           </div>
-          <div class="selected-value">
-            <strong id="selected-price">—</strong>
-            <div class="selected-changes">
-              <span id="selected-change">—</span><span id="selected-percent">—</span>
+          <div class="header-actions">
+            <button
+              id="carouselBtn"
+              class="icon-btn"
+              type="button"
+              title="开启或关闭自选轮播"
+              aria-label="开启或关闭自选轮播"
+              aria-pressed="false"
+            ></button>
+            <button
+              id="refreshBtn"
+              class="icon-btn"
+              type="button"
+              title="立即刷新行情 (R)"
+              aria-label="立即刷新行情"
+            ></button>
+            <button
+              id="cycleThemeBtn"
+              class="icon-btn"
+              type="button"
+              title="切换外观主题（浅色磨砂 / 深色磨砂 / 暖黄纸感）"
+              aria-label="切换外观主题"
+            ></button>
+            <button
+              id="toggleMenuBtn"
+              class="icon-btn"
+              type="button"
+              title="配置自选与显示偏好"
+              aria-label="配置自选与显示偏好"
+              aria-expanded="false"
+            ></button>
+          </div>
+        </header>
+
+        <!-- 内联设置弹出面板 -->
+        <section
+          id="settingsPanel"
+          class="settings-popover"
+          role="dialog"
+          aria-label="自选与显示设置"
+          hidden
+        >
+          <div class="settings-section">
+            <span class="settings-title">显示模块</span>
+            <div class="toggle-grid">
+              <button
+                class="toggle-pill is-on"
+                type="button"
+                data-vis="focusCard"
+                aria-pressed="true"
+              >
+                焦点摘要卡
+              </button>
+              <button class="toggle-pill is-on" type="button" data-vis="trend" aria-pressed="true">
+                分时走势
+              </button>
+              <button
+                class="toggle-pill is-on"
+                type="button"
+                data-vis="details"
+                aria-pressed="true"
+              >
+                四项行情
+              </button>
+              <button
+                class="toggle-pill is-on"
+                type="button"
+                data-vis="controls"
+                aria-pressed="true"
+              >
+                筛选排序
+              </button>
+              <button
+                class="toggle-pill is-on"
+                type="button"
+                data-vis="statusBar"
+                aria-pressed="true"
+              >
+                底部状态
+              </button>
             </div>
           </div>
-          <div class="chart-heading">
-            <span id="trend-status">正在读取分时</span><span class="baseline-key">昨收基线</span>
+
+          <div class="settings-section">
+            <span class="settings-title">行情偏好</span>
+            <div class="setting-inline-row">
+              <span class="setting-row-label">涨跌配色</span>
+              <div class="seg-group" role="group" aria-label="涨跌配色">
+                <button class="seg-btn is-active" type="button" data-colors="redUp">
+                  红涨绿跌
+                </button>
+                <button class="seg-btn" type="button" data-colors="greenUp">绿涨红跌</button>
+              </div>
+            </div>
+            <div class="setting-inline-row">
+              <span class="setting-row-label">刷新频率</span>
+              <div class="seg-group" role="group" aria-label="刷新间隔">
+                <button class="seg-btn" type="button" data-interval="15">15s</button>
+                <button class="seg-btn is-active" type="button" data-interval="30">30s</button>
+                <button class="seg-btn" type="button" data-interval="60">60s</button>
+                <button class="seg-btn" type="button" data-interval="0">手动</button>
+              </div>
+            </div>
+            <div class="setting-inline-row">
+              <span class="setting-row-label">自选轮播</span>
+              <div class="seg-group" role="group" aria-label="轮播间隔">
+                <button class="seg-btn is-active" type="button" data-carousel="0">关</button>
+                <button class="seg-btn" type="button" data-carousel="5">5s</button>
+                <button class="seg-btn" type="button" data-carousel="10">10s</button>
+                <button class="seg-btn" type="button" data-carousel="20">20s</button>
+              </div>
+            </div>
           </div>
-          <div class="chart-stage">
-            <svg
-              id="trend-chart"
-              viewBox="0 0 600 180"
-              preserveAspectRatio="none"
-              role="img"
-              tabindex="0"
-              aria-label="分时趋势"
-            ></svg
-            ><span id="chart-high" class="chart-price-label chart-high"></span
-            ><span id="chart-low" class="chart-price-label chart-low"></span>
-            <p id="chart-empty" class="chart-empty">正在读取走势…</p>
-            <output id="chart-tooltip" class="chart-tooltip"></output>
+
+          <div class="settings-section">
+            <div class="settings-title-row">
+              <span class="settings-title">自选管理</span>
+              <span class="settings-hint">点击设焦点</span>
+            </div>
+            <form id="addSymbolForm" class="add-form">
+              <input
+                id="symbolInput"
+                class="symbol-input"
+                type="text"
+                maxlength="16"
+                placeholder="sh600519 / 600519.SH"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+              <button class="mini-btn is-primary" type="submit">添加</button>
+            </form>
+            <p id="settingsMessage" class="settings-hint" role="status" hidden></p>
+            <div id="watchlistManager" class="watchlist-manager"></div>
           </div>
-          <div class="chart-axis" aria-hidden="true">
-            <span>09:30</span><span>11:30 / 13:00</span><span>15:00</span>
-          </div>
-          <dl id="selected-details" class="selected-details"></dl>
-          <div class="trend-caption">
-            <span id="trend-meta">腾讯财经 · 当日分钟价格</span><span id="selected-time">—</span>
+
+          <div class="settings-footer">
+            <button id="refreshNowMenuBtn" class="mini-btn" type="button">立即更新</button>
+            <button id="closeSettingsBtn" class="mini-btn is-primary" type="button">完成</button>
           </div>
         </section>
-        <section class="list-panel" aria-label="自选行情">
-          <div class="list-heading">
-            <h2>自选<span id="watch-count">0</span></h2>
-            <span>点击查看走势</span>
+
+        <!-- 异常状态提示横幅（非交易时段不单独弹窗占行） -->
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite" hidden>
+          <span id="statusBannerText" class="status-banner-text"></span>
+        </div>
+
+        <!-- 主工作区 -->
+        <section class="workspace" aria-label="自选行情面板">
+          <!-- 视图 1：自选列表与焦点摘要 -->
+          <section id="listPane" class="pane" tabindex="0" aria-label="自选标的列表">
+            <article id="focusCard" class="surface-card focus-card" data-direction="flat">
+              <div class="focus-head">
+                <div class="focus-title-wrap">
+                  <span id="focusName" class="focus-name">等待行情</span>
+                  <span id="focusCode" class="focus-code">--</span>
+                </div>
+                <button id="jumpTrendBtn" class="inline-link-btn" type="button">分时 ›</button>
+              </div>
+              <div class="focus-main-row">
+                <strong id="focusPrice" class="focus-price">--</strong>
+                <div class="focus-delta-group">
+                  <span id="focusChange" class="focus-change">--</span>
+                  <span id="focusPercent" class="pct-pill" data-direction="flat">--</span>
+                </div>
+              </div>
+              <div id="focusSparkWrap" class="mini-spark-wrap">
+                <svg
+                  id="focusSparkSvg"
+                  class="mini-spark-svg"
+                  viewBox="0 0 240 34"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                ></svg>
+              </div>
+              <span id="focusTime" class="settings-hint">待更新</span>
+            </article>
+
+            <div id="listControlsBar" class="list-controls">
+              <input
+                id="quoteFilterInput"
+                class="filter-input"
+                type="search"
+                maxlength="40"
+                placeholder="筛选名称或代码…"
+                aria-label="筛选自选标的"
+              />
+              <div class="seg-group" role="group" aria-label="自选排序">
+                <button class="seg-btn is-active" type="button" data-sort="manual">默认</button>
+                <button class="seg-btn" type="button" data-sort="percent">涨幅</button>
+                <button class="seg-btn" type="button" data-sort="name">名称</button>
+              </div>
+            </div>
+
+            <div id="quotesList" class="quotes-list" tabindex="0" aria-label="自选报价清单"></div>
+            <p id="quotesEmpty" class="quotes-empty" hidden>暂无自选</p>
+
+            <footer id="statusBar" class="status-bar">
+              <span id="requestStateText">等待首次报价</span>
+              <span>腾讯财经</span>
+            </footer>
+          </section>
+
+          <!-- 视图 2：焦点标的详细分时 -->
+          <section id="trendPane" class="pane" tabindex="0" aria-label="分时走势详情" hidden>
+            <div class="subbar-row">
+              <div class="subbar-nav">
+                <button
+                  id="prevSymbolBtn"
+                  class="icon-btn is-xs"
+                  type="button"
+                  title="上一只标的"
+                  aria-label="上一只标的"
+                ></button>
+                <span id="trendSymbolTitle" class="subbar-title">--</span>
+                <span id="trendSymbolCode" class="subbar-meta">--</span>
+                <button
+                  id="nextSymbolBtn"
+                  class="icon-btn is-xs"
+                  type="button"
+                  title="下一只标的"
+                  aria-label="下一只标的"
+                ></button>
+              </div>
+              <div class="subbar-right">
+                <span id="subbarPricePill" class="subbar-price-pill" data-direction="flat">--</span>
+                <span id="selectedTime" class="subbar-meta">--</span>
+              </div>
+            </div>
+
+            <article id="trendHeroCard" class="surface-card focus-card" data-direction="flat">
+              <div class="focus-main-row">
+                <strong id="selectedPrice" class="focus-price">--</strong>
+                <div class="focus-delta-group">
+                  <span id="selectedChange" class="focus-change">--</span>
+                  <span id="selectedPercent" class="pct-pill" data-direction="flat">--</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="surface-card chart-card">
+              <div class="chart-head">
+                <span id="trendStatus">读取分时中…</span>
+                <span id="baselineKey" class="subbar-meta">昨收虚线</span>
+              </div>
+              <div class="chart-stage">
+                <svg
+                  id="trendChart"
+                  class="trend-svg"
+                  viewBox="0 0 600 160"
+                  preserveAspectRatio="none"
+                  role="img"
+                  tabindex="0"
+                  aria-label="当日分时走势"
+                ></svg>
+                <span id="chartHigh" class="chart-price-label chart-high"></span>
+                <span id="chartLow" class="chart-price-label chart-low"></span>
+                <p id="chartEmpty" class="chart-empty">等待分时数据</p>
+                <output id="chartTooltip" class="chart-tooltip" hidden></output>
+              </div>
+              <div id="chartAxis" class="chart-axis" aria-hidden="true">
+                <span>09:30</span><span>11:30 / 13:00</span><span>15:00</span>
+              </div>
+              <div class="chart-head">
+                <span id="trendMeta" class="subbar-meta">腾讯财经 · 当日分钟</span>
+              </div>
+            </article>
+
+            <div id="selectedDetailsGrid" class="kv-grid"></div>
+          </section>
+        </section>
+
+        <!-- 极简迷你布局专用骨架（244x66） -->
+        <section id="microBoard" class="micro-board" aria-label="极简迷你盯盘">
+          <div class="micro-grid">
+            <div id="microCellA" class="micro-cell" data-direction="flat">
+              <div class="micro-head">
+                <span class="micro-name">--</span>
+                <span class="micro-pct">--</span>
+              </div>
+              <div class="micro-price">--</div>
+            </div>
+            <div id="microCellB" class="micro-cell" data-direction="flat" title="点击切换为主焦点">
+              <div class="micro-head">
+                <span class="micro-name">--</span>
+                <span class="micro-pct">--</span>
+              </div>
+              <div class="micro-price">--</div>
+            </div>
           </div>
-          <div class="list-controls">
-            <label class="sr-only" for="quote-filter">筛选自选名称或代码</label
-            ><input id="quote-filter" type="search" maxlength="80" placeholder="筛选自选…" /><label
-              class="sr-only"
-              for="list-sort"
-              >自选排序</label
-            ><select id="list-sort">
-              <option value="manual">自选顺序</option>
-              <option value="name">名称</option>
-              <option value="percent">涨幅优先</option>
-            </select>
-          </div>
-          <div class="columns" aria-hidden="true">
-            <span>名称 / 行情时间</span><span>最新价</span><span>涨跌幅</span>
-          </div>
-          <div
-            id="quotes"
-            class="quotes"
-            aria-label="自选行情列表"
-            aria-live="off"
-            tabindex="0"
-          ></div>
-          <p id="empty" class="empty" hidden>还没有自选，打开设置添加市场代码。</p>
+          <div id="microMetaLine" class="micro-footer-bar">等待实时报价…</div>
         </section>
       </div>
-      <footer>
-        <p id="request-state">等待首次报价</p>
-        <span title="以行情时间为准，网页报价可能延迟。">腾讯财经</span>
-      </footer>
     </main>
-    <dialog id="settings-dialog" aria-labelledby="settings-title">
-      <div class="dialog-heading">
-        <div>
-          <p class="eyebrow">按你的桌面习惯</p>
-          <h2 id="settings-title">行情设置</h2>
-        </div>
-        <button id="close-settings" class="icon-button" aria-label="关闭设置">×</button>
-      </div>
-      <section class="size-section" aria-labelledby="size-title">
-        <h3 id="size-title">推荐窗口尺寸</h3>
-        <div class="size-grid">
-          <div><b>紧凑</b><span>280 × 420</span><small>轻量盯盘</small></div>
-          <div><b>标准</b><span>400 × 640</span><small>行情与趋势</small></div>
-          <div><b>宽屏</b><span>720 × 440</span><small>左右分栏</small></div>
-        </div>
-        <p class="hint">在 PinPage「窗口设置」中调整宽高，页面会自动适配。</p>
-      </section>
-      <div class="setting-row">
-        <label for="theme">配色</label
-        ><select id="theme">
-          <option value="dark">深色</option>
-          <option value="light">浅色</option>
-        </select>
-      </div>
-      <div class="setting-row">
-        <label for="surface">透明背景外观</label
-        ><select id="surface">
-          <option value="card">柔光底板</option>
-          <option value="bare">无底板</option>
-        </select>
-      </div>
-      <div class="setting-row">
-        <label for="colors">涨跌配色</label
-        ><select id="colors">
-          <option value="redUp">红涨绿跌</option>
-          <option value="greenUp">绿涨红跌</option>
-        </select>
-      </div>
-      <div id="opacity-row" class="setting-row">
-        <label for="surface-opacity">底板不透明度 <output id="opacity-value">82%</output></label
-        ><input id="surface-opacity" type="range" min="25" max="100" step="1" value="82" />
-      </div>
-      <p class="hint">在 PinPage 开启「背景透明」后生效，文字保持清晰；关闭透明时使用完整底色。</p>
-      <div class="setting-row">
-        <label for="show-trend">显示分时趋势</label
-        ><input id="show-trend" type="checkbox" role="switch" checked />
-      </div>
-      <div class="setting-row">
-        <label for="interval">行情刷新</label
-        ><select id="interval">
-          <option value="15">每 15 秒</option>
-          <option value="30">每 30 秒</option>
-          <option value="60">每 60 秒</option>
-          <option value="0">仅手动</option>
-        </select>
-      </div>
-      <form id="add-symbol" class="add-form">
-        <label for="symbol">添加市场代码</label>
-        <div class="input-row">
-          <input
-            id="symbol"
-            name="symbol"
-            placeholder="sh600519 / 600519.SH"
-            maxlength="16"
-            autocomplete="off"
-            spellcheck="false"
-            required
-          /><button id="add" type="submit">添加</button>
-        </div>
-        <p class="hint">
-          使用 sh / sz / bj 区分市场，如 sh000001 为上证指数，sz000001 为平安银行。最多 12 个。
-        </p>
-      </form>
-      <p id="settings-message" class="hint" role="status"></p>
-      <ol id="watchlist" class="watchlist" aria-label="自选管理"></ol>
-      <p class="hint">
-        报价与分时各有更新时间。分时默认每分钟更新当前标的，接口失败会保留缓存；网页数据可能延迟或不可用。
-      </p>
-      <p id="storage-state" class="hint" role="status">自选与外观自动保存在本页。</p>
-    </dialog>
-    <script type="module" src="./stocks.js"></script>
+
+    <script type="module" src="./app.js"></script>
   </body>
 </html>

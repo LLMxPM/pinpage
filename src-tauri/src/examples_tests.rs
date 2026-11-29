@@ -38,7 +38,15 @@ impl Drop for Fixture {
 #[test]
 /// 未登记的标识不进入文件系统或包索引查询。
 fn rejects_unknown_examples() {
-    for value in ["../notes", "unknown", "C:\\temp\\clock"] {
+    for value in [
+        "../notes",
+        "unknown",
+        "C:\\temp\\clock",
+        "calendar",
+        "kanban",
+        "clock",
+        "checklist",
+    ] {
         assert!(serde_json::from_value::<ExampleId>(serde_json::json!(value)).is_err());
     }
 }
@@ -53,17 +61,20 @@ fn examples_are_reproducible_standard_packages() {
     for example in [
         ExampleId::Timer,
         ExampleId::Notes,
+        ExampleId::Weather,
+        ExampleId::Stocks,
         ExampleId::Folder,
         ExampleId::SystemMonitor,
-        ExampleId::Stocks,
-        ExampleId::Calendar,
-        ExampleId::Kanban,
     ] {
         let bytes = package_bytes(example);
         let (manifest, size) = preview(example).unwrap();
         assert_eq!(size, bytes.len() as u64);
         assert!(manifest.window_preset.is_some());
         assert!(!manifest.window_presets.is_empty());
+        assert!(manifest
+            .window_presets
+            .iter()
+            .all(|preset| !preset.fields.apply_position));
         let (id, _) = PACKAGES
             .iter()
             .find(|(_, candidate)| *candidate == bytes)
@@ -93,19 +104,4 @@ fn examples_are_reproducible_standard_packages() {
         );
     }
     assert!(fixture.0.join("timer/presets.json").is_file());
-}
-
-#[test]
-/// 合并后旧白名单标识仍能创建新工具，不需要重复维护旧页面包。
-fn legacy_ids_resolve_to_merged_tools() {
-    assert_eq!(
-        package_bytes(ExampleId::Clock),
-        package_bytes(ExampleId::Timer)
-    );
-    assert_eq!(
-        package_bytes(ExampleId::Checklist),
-        package_bytes(ExampleId::Notes)
-    );
-    assert_eq!(label_key(ExampleId::Clock), label_key(ExampleId::Timer));
-    assert_eq!(label_key(ExampleId::Checklist), label_key(ExampleId::Notes));
 }

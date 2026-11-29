@@ -2,9 +2,10 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
-import WindowFields from './WindowFields.vue';
+import PinAppearanceFields from './PinAppearanceFields.vue';
+import PinGeometryFields from './PinGeometryFields.vue';
 import { fallbackWindowFields } from './platform';
-import { presetLabel } from './presets';
+import { DOCK_ANCHORS, presetLabel } from './presets';
 import type { PlatformCapabilities, PresetInput, WindowPreset } from '../../types';
 
 const props = defineProps<{
@@ -39,17 +40,6 @@ const fy = computed({
     input.fy = value / 100;
   },
 });
-const anchors = [
-  'topLeft',
-  'top',
-  'topRight',
-  'left',
-  'center',
-  'right',
-  'bottomLeft',
-  'bottom',
-  'bottomRight',
-] as const;
 
 /// 用固定相对比例设置九个常见落点，任意百分比仍可通过下方数字微调。
 function anchor(index: number) {
@@ -79,31 +69,51 @@ function save() {
       <label class="check-row preset-fullscreen"
         ><input v-model="input.fullscreen" type="checkbox" />{{ t('ui.presets.fullscreen') }}</label
       >
-      <WindowFields
+      <div class="form-section">
+        <PinAppearanceFields
+          :values="input"
+          :capabilities="capabilities"
+          :disabled="busy"
+          show-heading
+        />
+      </div>
+      <PinGeometryFields
         :values="input"
         :fullscreen="input.fullscreen"
         :capabilities="capabilities"
         :disabled="busy"
+        embedded
       />
       <div class="form-section">
         <div class="section-head">
           <h3>{{ t('ui.presets.relativePosition') }}</h3>
-          <label
-            class="setting-toggle"
-            :title="!capabilities.positionLock ? t('ui.pinSettings.platformLimited') : undefined"
-            ><strong>{{ t('ui.pinSettings.lockPosition') }}</strong
-            ><input
-              v-model="input.positionLocked"
-              class="switch"
-              type="checkbox"
-              role="switch"
-              :disabled="!capabilities.positionLock"
-          /></label>
+          <div class="lock-toggles">
+            <label class="setting-toggle"
+              ><strong>{{ t('ui.presets.includePosition') }}</strong
+              ><input
+                v-model="input.applyPosition"
+                class="switch"
+                type="checkbox"
+                role="switch"
+                :disabled="input.fullscreen"
+            /></label>
+            <label
+              class="setting-toggle"
+              :title="!capabilities.positionLock ? t('ui.pinSettings.platformLimited') : undefined"
+              ><strong>{{ t('ui.pinSettings.lockPosition') }}</strong
+              ><input
+                v-model="input.positionLocked"
+                class="switch"
+                type="checkbox"
+                role="switch"
+                :disabled="!capabilities.positionLock || input.fullscreen || !input.applyPosition"
+            /></label>
+          </div>
         </div>
-        <fieldset class="form-fields" :disabled="input.fullscreen">
+        <fieldset class="form-fields" :disabled="input.fullscreen || !input.applyPosition">
           <div class="anchor-grid">
             <button
-              v-for="(label, index) in anchors"
+              v-for="(label, index) in DOCK_ANCHORS"
               :key="label"
               type="button"
               :class="{

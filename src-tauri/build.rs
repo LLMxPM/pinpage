@@ -33,6 +33,10 @@ fn main() {
     // Rust 测试可执行文件也需要启用 Common Controls 6，以加载窗口子类化接口。
     #[cfg(windows)]
     {
+        println!(
+            "cargo:rustc-link-search=native={}",
+            std::env::var("OUT_DIR").expect("缺少构建输出目录")
+        );
         println!("cargo:rustc-link-arg-tests=/MANIFEST:EMBED");
         println!("cargo:rustc-link-arg-tests=/MANIFESTDEPENDENCY:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'");
     }
@@ -60,8 +64,17 @@ fn main() {
             "quit_app",
             "host_info",
             "system_stats",
+            "net_grants",
+            "net_request_grant",
+            "net_revoke",
+            "net_fetch",
+            "manage_net_grant",
+            "manage_net_revoke",
             "folder_pick",
+            "folder_roots",
+            "folder_revoke",
             "folder_list",
+            "folder_recent",
             "folder_open",
             "folder_reveal",
         ]),

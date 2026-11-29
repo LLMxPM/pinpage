@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "page-net",
+  "description": "导入页可申请当前页的 HTTPS 域名授权并受限请求数据。",
+  "webviews": ["p-*"],
+  "remote": { "urls": ["http://pinpage.*.localhost"] },
+  "permissions": [
+    "allow-net-grants",
+    "allow-net-request-grant",
+    "allow-net-revoke",
+    "allow-net-fetch"
+  ]
+}

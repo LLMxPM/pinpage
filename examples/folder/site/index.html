@@ -1,99 +1,312 @@
-<!-- 功能：只读文件夹桌面组件，授权后浏览根目录并打开或定位文件。 -->
+<!--
+  文件功能：PinPage 桌面文件夹小组件 HTML 主入口（适配 folderRead: 3 多根目录授权与原生近期变更）。
+  说明：
+  1. 严格遵循同源 CSP，无内联脚本或内联事件。
+  2. 顶部三栏重构为「目录 / 动态 / 快捷」，兼顾实时动态追踪、单目录时间排序与跨根星标/历史直达。
+-->
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>文件夹</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>桌面文件夹</title>
     <link rel="stylesheet" href="./style.css" />
-    <link rel="stylesheet" href="./icons.css" />
+    <link rel="stylesheet" href="./themes.css" />
+    <link rel="stylesheet" href="./multi-root.css" />
   </head>
   <body>
-    <main class="folder-app" aria-label="文件夹组件">
-      <header class="toolbar">
-        <div class="root-line">
-          <span class="root-icon icon-folder" aria-hidden="true"></span>
-          <h1 id="root-label">文件夹</h1>
+    <main class="desk-shell" data-theme="glass-light" aria-label="桌面文件夹小组件">
+      <div class="desk-panel">
+        <!-- 合并顶栏：左树开关 + 多根目录切换胶囊 + 右侧核心工具 -->
+        <header class="desk-header">
+          <div class="header-brand">
+            <button
+              id="toggleTreeBtn"
+              class="icon-btn"
+              type="button"
+              title="展开或收起目录树"
+              aria-label="展开或收起目录树"
+              aria-pressed="false"
+            ></button>
+
+            <button
+              id="rootSwitchBtn"
+              class="root-switch-btn"
+              type="button"
+              title="切换或添加授权根目录"
+              aria-expanded="false"
+            >
+              <span id="brandIconSlot" class="brand-badge" aria-hidden="true"></span>
+              <h1 id="rootTitle" class="brand-title">桌面文件夹</h1>
+              <span id="rootCountBadge" class="root-count-badge" hidden></span>
+              <span id="rootCaretWrap" class="root-caret-wrap" aria-hidden="true"></span>
+            </button>
+
+            <span id="demoBadge" class="demo-badge" title="普通浏览器预览使用只读示例数据" hidden>
+              演示
+            </span>
+          </div>
+
+          <div class="header-actions">
+            <button
+              id="toggleViewBtn"
+              class="icon-btn"
+              type="button"
+              title="切换列表与网格视图"
+              aria-label="切换列表与网格视图"
+            ></button>
+            <button
+              id="revealCurrentBtn"
+              class="icon-btn"
+              type="button"
+              title="在系统资源管理器中打开当前目录"
+              aria-label="在系统资源管理器中打开当前目录"
+            ></button>
+            <button
+              id="toggleSearchBtn"
+              class="icon-btn"
+              type="button"
+              title="搜索与筛选 (Ctrl+F)"
+              aria-label="搜索与筛选"
+              aria-expanded="false"
+            ></button>
+            <button
+              id="cycleThemeBtn"
+              class="icon-btn"
+              type="button"
+              title="切换外观主题（浅色磨砂 / 深色磨砂 / 暖黄纸感）"
+              aria-label="切换外观主题"
+            ></button>
+            <button
+              id="toggleMenuBtn"
+              class="icon-btn"
+              type="button"
+              title="目录与显示设置"
+              aria-label="目录与显示设置"
+              aria-expanded="false"
+            ></button>
+          </div>
+        </header>
+
+        <!-- 多根目录快捷下拉切换器 -->
+        <div id="rootMenu" class="root-menu" role="menu" hidden></div>
+
+        <!-- 右上设置弹出菜单 -->
+        <div id="dataMenu" class="data-menu" role="menu" hidden>
+          <button id="addRootMenuBtn" class="menu-item" type="button" role="menuitem">
+            + 添加本地文件夹…
+          </button>
+          <button id="replaceRootMenuBtn" class="menu-item" type="button" role="menuitem">
+            重新选择当前目录位置…
+          </button>
+          <button id="revokeRootMenuBtn" class="menu-item" type="button" role="menuitem">
+            移除当前授权目录
+          </button>
+          <button id="refreshMenuBtn" class="menu-item" type="button" role="menuitem">
+            刷新全部目录与动态 (F5)
+          </button>
+          <div class="menu-divider" aria-hidden="true"></div>
+          <button id="cycleSortMenuBtn" class="menu-item" type="button" role="menuitem">
+            目录排序：名称
+          </button>
+          <button id="toggleRecentScanMenuBtn" class="menu-item" type="button" role="menuitem">
+            ✓ 参与「动态」变更扫描
+          </button>
+          <button id="toggleHiddenMenuBtn" class="menu-item" type="button" role="menuitem">
+            显示隐藏文件
+          </button>
+          <button id="toggleNoiseMenuBtn" class="menu-item" type="button" role="menuitem">
+            ✓ 自动过滤工程噪音目录
+          </button>
+          <button id="togglePinStarMenuBtn" class="menu-item" type="button" role="menuitem">
+            ✓ 常用星标优先置顶
+          </button>
+          <div class="menu-divider" aria-hidden="true"></div>
+          <button id="clearRecentMenuBtn" class="menu-item" type="button" role="menuitem">
+            清空最近打开记录
+          </button>
+          <button id="exportConfigBtn" class="menu-item" type="button" role="menuitem">
+            导出收藏与配置备份
+          </button>
+          <button id="importConfigBtn" class="menu-item" type="button" role="menuitem">
+            从 JSON 恢复配置
+          </button>
+          <input
+            id="importFileInput"
+            type="file"
+            accept=".json,application/json"
+            hidden
+            aria-hidden="true"
+          />
         </div>
-        <div class="toolbar-actions">
-          <button
-            id="toggle-hidden"
-            class="icon-button"
-            aria-pressed="false"
-            aria-label="显示隐藏文件"
-            title="显示隐藏文件"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              aria-hidden="true"
+
+        <!-- 三态快捷导航栏：目录 / 动态 / 快捷 -->
+        <nav class="nav-strip" aria-label="视图切换">
+          <div class="nav-tabs" role="tablist">
+            <button
+              id="tabCurrentBtn"
+              class="nav-tab is-active"
+              type="button"
+              role="tab"
+              aria-selected="true"
             >
-              <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-          </button>
-          <button id="refresh" class="icon-button" aria-label="刷新列表" title="刷新">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              aria-hidden="true"
+              目录
+            </button>
+            <button
+              id="tabDynamicBtn"
+              class="nav-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
             >
-              <path d="M20 12a8 8 0 1 1-2.34-5.66" />
-              <path d="M20 4v4h-4" />
-            </svg>
-          </button>
-          <button
-            id="change-root"
-            class="icon-button"
-            aria-label="更换授权文件夹"
-            title="更换文件夹"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              aria-hidden="true"
+              动态
+            </button>
+            <button
+              id="tabShortcutBtn"
+              class="nav-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
             >
-              <path
-                d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"
-              />
-              <path d="M12 11v5M9.5 13.5 12 11l2.5 2.5" />
-            </svg>
-          </button>
+              快捷
+              <span id="shortcutCount" class="tab-badge">0</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- 按需展开的搜索与类型过滤栏 -->
+        <section id="searchBar" class="search-bar" hidden aria-label="过滤文件">
+          <div class="search-input-row">
+            <input
+              id="searchInput"
+              class="search-input"
+              type="search"
+              placeholder="输入文件名关键词过滤..."
+              aria-label="输入文件名关键词过滤"
+            />
+            <button id="clearSearchBtn" class="mini-btn" type="button">重置</button>
+          </div>
+          <div
+            id="typeFilterRow"
+            class="type-filter-row"
+            role="group"
+            aria-label="按类型筛选"
+          ></div>
+        </section>
+
+        <!-- 主工作区（宽窗左树右表 / 窄窗抽屉树 + 列表网格） -->
+        <section class="workspace" id="workspace">
+          <div id="treeBackdrop" class="tree-backdrop" hidden></div>
+
+          <aside id="treePane" class="tree-pane" aria-label="多根目录导航树" hidden>
+            <div class="tree-pane-header">
+              <span id="treePaneTitle" class="tree-pane-title">目录结构</span>
+              <div class="tree-pane-actions">
+                <button
+                  id="addRootTreeBtn"
+                  class="icon-btn tree-add-btn"
+                  type="button"
+                  title="添加新的授权目录"
+                  aria-label="添加新的授权目录"
+                ></button>
+                <button
+                  id="closeTreeDrawerBtn"
+                  class="icon-btn tree-drawer-close"
+                  type="button"
+                  title="收起目录树"
+                  aria-label="收起目录树"
+                ></button>
+              </div>
+            </div>
+            <div id="treeList" class="tree-list" role="tree" aria-label="文件夹树"></div>
+          </aside>
+
+          <section class="content-pane" aria-label="文件夹内容">
+            <!-- 当前目录导航与排序条 -->
+            <div id="breadcrumbBar" class="breadcrumb-bar" hidden>
+              <div id="breadcrumbTrack" class="breadcrumb-left"></div>
+              <button
+                id="sortModeBtn"
+                class="sort-pill-btn"
+                type="button"
+                title="切换当前目录排序方式（名称 / 修改时间 / 创建时间）"
+              ></button>
+            </div>
+
+            <!-- 动态（新增/最近变更）控制栏 -->
+            <div id="dynamicSubbar" class="dynamic-subbar" hidden>
+              <div class="dynamic-filters-row">
+                <div
+                  id="dynamicDaysRow"
+                  class="chip-group"
+                  role="group"
+                  aria-label="时间范围"
+                ></div>
+                <div
+                  id="dynamicKindRow"
+                  class="chip-group"
+                  role="group"
+                  aria-label="变更类型"
+                ></div>
+              </div>
+              <div class="dynamic-actions-row">
+                <button
+                  id="dynamicScopeBtn"
+                  class="mini-pill-btn"
+                  type="button"
+                  title="切换查看全部扫描目录或仅当前根目录"
+                ></button>
+                <button
+                  id="refreshDynamicBtn"
+                  class="mini-icon-btn"
+                  type="button"
+                  title="立即重新扫描最近变更"
+                ></button>
+              </div>
+            </div>
+
+            <!-- 快捷（★星标 / 最近打开）分段栏 -->
+            <div id="shortcutSubbar" class="shortcut-subbar" hidden>
+              <div class="seg-switch" role="tablist" aria-label="快捷视图切换">
+                <button
+                  id="shortcutStarredBtn"
+                  class="seg-btn is-active"
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                >
+                  ★ 星标 (0)
+                </button>
+                <button
+                  id="shortcutRecentBtn"
+                  class="seg-btn"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                >
+                  最近打开 (0)
+                </button>
+              </div>
+              <button id="shortcutClearBtn" class="mini-btn" type="button" hidden>清空历史</button>
+            </div>
+
+            <!-- 动态扫描受限或截断提示条 -->
+            <div id="dynamicStatusBanner" class="dynamic-status-banner" hidden></div>
+
+            <div id="truncatedBanner" class="truncated-banner" hidden>
+              当前目录条目超过 2000 条，仅展示前 2000 项；可在资源管理器中查看完整目录。
+            </div>
+            <div id="entryViewport" class="entry-viewport entry-list"></div>
+          </section>
+        </section>
+
+        <!-- 按需自动隐藏的状态提示 -->
+        <div id="toastBar" class="toast-bar" role="status" aria-live="polite" hidden>
+          <span id="toastMessage" class="toast-message"></span>
         </div>
-      </header>
-      <nav id="breadcrumb" class="breadcrumb" aria-label="目录路径" hidden></nav>
-      <p id="demo-banner" class="banner" hidden>浏览器预览 · 演示数据，不会读取真实文件</p>
-      <p id="error-banner" class="banner error" role="alert" hidden></p>
-      <section id="empty-state" class="empty-state" hidden>
-        <span class="empty-icon icon-folder" aria-hidden="true"></span>
-        <p class="empty-title">尚未授权文件夹</p>
-        <p class="hint">授权后只读浏览该文件夹，可随时更换；不会写入或删除文件。</p>
-        <button id="pick-folder" class="primary">选择文件夹</button>
-      </section>
-      <div class="filter-row">
-        <label class="sr-only" for="filter">筛选当前目录</label
-        ><input id="filter" type="search" maxlength="100" placeholder="筛选当前目录…" /><label
-          class="sr-only"
-          for="sort"
-          >排序方式</label
-        ><select id="sort">
-          <option value="name">名称</option>
-          <option value="modified">最近修改</option>
-          <option value="size">文件大小</option>
-        </select>
       </div>
-      <ul id="entry-list" class="entry-list" aria-label="文件列表" tabindex="0"></ul>
-      <p id="empty-list" class="hint" hidden></p>
-      <footer class="status-line">
-        <span id="status-text" role="status"></span>
-      </footer>
     </main>
-    <script type="module" src="./controller.js"></script>
+
+    <script type="module" src="./app.js"></script>
   </body>
 </html>

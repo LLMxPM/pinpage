@@ -257,7 +257,7 @@ fn legacy_global_presets_migrate_into_referencing_pins() {
     assert!(!saved.contains("windowPresets"), "旧全局库不再写出");
     assert!(!saved.contains("custom-unused"), "未引用模板被丢弃");
     assert!(saved.contains("custom-keep"));
-    assert!(saved.contains("\"schemaVersion\": 2"));
+    assert!(saved.contains("\"schemaVersion\": 3"));
     let _ = std::fs::remove_dir_all(&directory);
 }
 

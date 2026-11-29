@@ -60,6 +60,7 @@ pub fn new_pin(id: String, name: &str, source: PageSource) -> PinConfig {
         height: 360.,
         x: None,
         y: None,
+        placement: Default::default(),
         scale: 1.,
         always_on_top: false,
         decorations: true,
@@ -72,7 +73,9 @@ pub fn new_pin(id: String, name: &str, source: PageSource) -> PinConfig {
         page_context_menu: false,
         preset: None,
         presets: vec![],
-        folder_root: None,
+        folder_roots: Vec::new(),
+        net_grants: Vec::new(),
+        has_folder_access: None,
     }
 }
 /// 在提交锁内把唯一暂存目录移入固定 incoming，然后创建持久交换记录。

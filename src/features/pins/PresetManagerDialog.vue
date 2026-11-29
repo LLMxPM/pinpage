@@ -125,6 +125,14 @@ function discard() {
                   ? t('ui.presets.fullscreen')
                   : `${preset.width} × ${preset.height}`
               }}
+              ·
+              {{
+                t(
+                  preset.fullscreen || preset.applyPosition
+                    ? 'ui.presets.withPosition'
+                    : 'ui.presets.keepPosition',
+                )
+              }}
             </p>
           </div>
           <div class="inline-actions">

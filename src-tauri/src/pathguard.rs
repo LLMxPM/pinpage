@@ -21,6 +21,18 @@ pub enum GuardError {
 /// 与当前目录；根与目标都规范化后确认边界，符号链接与目录联接指向根外时
 /// 同样拒绝。空相对路径返回根目录本身。
 pub fn resolve(root: &Path, relative: &str) -> Result<PathBuf, GuardError> {
+    let path = relative_path(relative)?;
+    let root = root.canonicalize().map_err(|_| GuardError::RootMissing)?;
+    resolve_path(&root, path)
+}
+
+/// 已有可信规范根路径的调用方使用此入口，目标仍需规范化并检查边界。
+pub fn resolve_canonical(root: &Path, relative: &str) -> Result<PathBuf, GuardError> {
+    resolve_path(root, relative_path(relative)?)
+}
+
+/// 校验 IPC 相对路径字符和分量，返回未经解码的字面路径。
+pub(crate) fn relative_path(relative: &str) -> Result<&Path, GuardError> {
     if relative.contains(['\\', ':', '\0']) {
         return Err(GuardError::Chars);
     }
@@ -31,12 +43,16 @@ pub fn resolve(root: &Path, relative: &str) -> Result<PathBuf, GuardError> {
     {
         return Err(GuardError::Outside);
     }
-    let root = root.canonicalize().map_err(|_| GuardError::RootMissing)?;
+    Ok(path)
+}
+
+/// 使用当前授权的规范路径约束解析结果。
+fn resolve_path(root: &Path, path: &Path) -> Result<PathBuf, GuardError> {
     let target = root
         .join(path)
         .canonicalize()
         .map_err(|_| GuardError::NotFound)?;
-    if !target.starts_with(&root) {
+    if !target.starts_with(root) {
         return Err(GuardError::Outside);
     }
     Ok(target)

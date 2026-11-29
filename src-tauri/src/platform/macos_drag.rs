@@ -96,6 +96,7 @@ fn should_drag(app: &AppHandle, event: &NSEvent) -> bool {
         }
         // 原生拖动会进入事件循环，必须先释放 settings 锁，允许位置回传正常保存。
         target.performWindowDragWithEvent(event);
+        crate::windows::geometry::remember_drag(&window);
         return true;
     }
     false

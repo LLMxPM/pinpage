@@ -40,6 +40,10 @@ pinpage-cli --json doctor
 | `pages reload <id>`                 | 刷新已安装副本，不复制源码。                                                            |
 | `pages wait <id> --load-id <代次>`  | 等待指定导航，之后的新导航不能代替它；可用 `--settle-ms` 留出布局稳定时间。             |
 
+`pages inspect <id>` 的 `netGrants` 列出网络授权的 `grantId` 和 `hostPattern`。公网授权显示域名，局域网授权显示带协议和端口的私有 IP 地址。Windows 的系统代理偏好由工作台全局设置控制。安装页面不会授予网络权限；同路径 `pages update` 也会清空授权。用户在工作台或页面发起的原生对话框中授权。
+
+`pages inspect <id>` 的 `folderRoots` 只列出该页授权的 `rootId` 和 `rootLabel`，物理路径只保存在宿主配置中。内容页通过 `folder_roots` 查询当前可用状态。
+
 首次安装使用可追踪的 `--client-key`。同键且内容与安装参数相同才去重；请求变化返回冲突。修改源码应更新已保存的页面 ID，不能靠更换键重复创建。安装默认开启，`--closed` 仅保存；新导入包默认恢复合法存储快照、导入命名预设并应用随包默认布局。`--apply-package-preset false` 只取消应用布局；`--import-package-presets false` 单独取消导入预设列表。
 
 更新保留原 ID、窗口配置、开启状态和同源持久存储，忽略包内存储及默认布局。预设默认 `--presets keep`；只有更新来源是 `.pinpage` 时才可显式 `merge` 或 `replace`。合并按 ID 追加，相同 ID 的不同名称或参数返回 `presetConflict`，不会部分提交；替换使用完整随包列表，空列表会清空已有预设。两者都不应用窗口布局。关闭页保持关闭，运行页重新导航；每次来源更新清除 L1 文件夹授权，即使仍使用同一源码路径。先确保高价值编辑与计时状态已由页面保存。
@@ -85,8 +89,8 @@ pinpage-cli --json window set $pageId --width 420 --height 480 --transparent tru
 | 命令 | 行为 |
 | --- | --- |
 | `window presets put <页面ID> --id compact --file ./compact.json` | 按稳定 ID 创建或更新，不应用到窗口；重试不会增加重复项。 |
-| `window presets save <页面ID> --id compact --name 精简` | 捕获当前窗口为模板，关闭页使用保存的几何；不会开启页面。 |
-| `window presets apply <页面ID> compact` | 应用外观与几何，保留内容、页面开关和 Web 存储，不重新导航。 |
+| `window presets save <页面ID> --id compact --name 精简 [--apply-position true\|false]` | 捕获当前窗口为模板，关闭页使用保存的几何；不会开启页面。省略 `--apply-position` 时默认为 `true`。 |
+| `window presets apply <页面ID> compact` | 应用外观与几何（`applyPosition: false` 时保留当前位置与位置锁），保留内容、页面开关和 Web 存储，不重新导航。 |
 | `window presets delete <页面ID> compact` | 删除模板，保留当前窗口；删除匹配项时清除标记。 |
 
 所有变更必须携带最新 `--expected-revision` 与当前 `--expected-instance`，执行后使用返回的新修订，或再次 inspect。ID 为 1～80 位 ASCII 字母、数字、短横线或下划线，每页最多 20 项；名称 1～40 字。`put` 文件最大 64 KiB，使用 UTF-8 JSON，内容为名称和完整窗口字段，不包含 ID：
@@ -105,11 +109,12 @@ pinpage-cli --json window set $pageId --width 420 --height 480 --transparent tru
   "height": 220,
   "fx": 1,
   "fy": 0,
-  "fullscreen": false
+  "fullscreen": false,
+  "applyPosition": false
 }
 ```
 
-宽高沿用窗口逻辑尺寸范围；`fx`、`fy` 是当前显示器工作区内 `0～1` 的相对位置，`fullscreen` 表示应用时按目标显示器整屏换算。跨平台包保留原始模板；应用不支持的能力时安全回退，结果的 `data.warnings` 返回 `platformFallback`，实际窗口不一定匹配原模板。
+宽高沿用窗口逻辑尺寸范围；`fx`、`fy` 是当前显示器工作区内 `0～1` 的相对位置，`fullscreen` 表示应用时按目标显示器整屏换算，`applyPosition` 缺省为 `true`（设 `false` 时应用只改外观与尺寸、保留位置与位置锁）。跨平台包保留原始模板；应用不支持的能力时安全回退，结果的 `data.warnings` 返回 `platformFallback`，实际窗口不一定匹配原模板。
 
 ```powershell
 # 功能：根据最新修订创建命名预设，再独立应用，保留稳定 ID。

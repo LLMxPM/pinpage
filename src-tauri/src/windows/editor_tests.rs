@@ -117,3 +117,63 @@ fn transparency_is_independent_and_undo_checks_it() {
     let restored: PinConfig = serde_json::from_str(&serde_json::to_string(&next).unwrap()).unwrap();
     assert!(restored.transparent_background);
 }
+
+/// 旧绝对坐标可以转为固定边距、持久化，旧调用方显式改 X 后切回绝对坐标。
+#[test]
+fn placement_survives_restart_and_legacy_edits() {
+    let old = pin();
+    assert!(old.placement.monitor_id.is_empty());
+    let patch =
+        serde_json::from_value(json!({"monitorId":"side","fromRight":true,"marginX":24})).unwrap();
+    let anchored = merge_window(&old, &patch).unwrap();
+    let restored: PinConfig =
+        serde_json::from_slice(&serde_json::to_vec(&anchored).unwrap()).unwrap();
+    assert!(matches_expected(&restored, &patch));
+    assert_eq!(
+        merge_window(&restored, &WindowPatch::default())
+            .unwrap()
+            .placement,
+        anchored.placement
+    );
+    let moved = merge_window(&restored, &serde_json::from_value(json!({"x":10})).unwrap()).unwrap();
+    assert!(moved.placement.monitor_id.is_empty());
+    assert!(!matches_expected(&moved, &patch));
+}
+
+#[test]
+/// 不含位置的预设在仅修改坐标、停靠屏幕或位置锁时保留当前预设标记；改尺寸或外观时清除。
+fn positionless_preset_survives_position_and_lock_edits() {
+    let mut previous = pin();
+    previous.presets.push(
+        serde_json::from_value(json!({
+            "id": "custom-test",
+            "name": "仅尺寸",
+            "mode": "floating",
+            "alwaysOnTop": false,
+            "decorations": false,
+            "rounded": true,
+            "transparentBackground": false,
+            "positionLocked": false,
+            "sizeLocked": false,
+            "width": 420,
+            "height": 360,
+            "fx": 0.5,
+            "fy": 0.5,
+            "fullscreen": false,
+            "applyPosition": false
+        }))
+        .unwrap(),
+    );
+    let moved = merge_window(
+        &previous,
+        &serde_json::from_value(json!({"x": 120, "y": 80, "positionLocked": true})).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(moved.preset.as_deref(), Some("custom-test"));
+    let resized = merge_window(
+        &moved,
+        &serde_json::from_value(json!({"width": 500})).unwrap(),
+    )
+    .unwrap();
+    assert!(resized.preset.is_none());
+}

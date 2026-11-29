@@ -102,13 +102,23 @@ pub(super) fn capture(window: &WebviewWindow) {
             || pin.x != Some(position.x)
             || pin.y != Some(position.y)
             || pin.scale != scale;
-        // 忽略逻辑尺寸换算的亚像素差异，实际拖动或缩放后不再勾选旧预设。
-        if pin.width.round() != (size.width as f64 / scale).round()
-            || pin.height.round() != (size.height as f64 / scale).round()
-            || pin.x.is_some_and(|x| x != position.x)
-            || pin.y.is_some_and(|y| y != position.y)
-        {
+        let size_changed = pin.width.round() != (size.width as f64 / scale).round()
+            || pin.height.round() != (size.height as f64 / scale).round();
+        let position_changed =
+            pin.x.is_some_and(|x| x != position.x) || pin.y.is_some_and(|y| y != position.y);
+        // 忽略逻辑尺寸换算的亚像素差异；不含位置的预设在只移动窗口时保留勾选标记。
+        if size_changed {
             pin.preset = None;
+        } else if position_changed {
+            let needs_position = pin.preset.as_deref().is_some_and(|id| {
+                pin.presets
+                    .iter()
+                    .find(|preset| preset.id == id)
+                    .is_none_or(|preset| preset.fields.fullscreen || preset.fields.apply_position)
+            });
+            if needs_position {
+                pin.preset = None;
+            }
         }
         pin.width = size.width as f64 / scale;
         pin.height = size.height as f64 / scale;

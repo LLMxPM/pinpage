@@ -63,7 +63,7 @@ pub struct SystemStats {
 
 /// 页面能力表：名称到契约版本，只增不改；页面据此做特性探测与降级。
 pub fn capabilities() -> BTreeMap<&'static str, u32> {
-    BTreeMap::from([("folderRead", 1), ("systemStats", 1)])
+    BTreeMap::from([("folderRead", 3), ("netFetch", 2), ("systemStats", 1)])
 }
 
 /// 宿主信息：版本、平台、语言与能力表。

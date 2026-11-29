@@ -24,6 +24,24 @@ pub fn merge_window(previous: &PinConfig, input: &WindowPatch) -> Result<PinConf
         width,
         height
     );
+    if input.x.is_some() || input.y.is_some() {
+        next.placement = Default::default();
+    }
+    if let Some(id) = &input.monitor_id {
+        next.placement.monitor_id = id.clone();
+    }
+    if let Some(v) = input.from_right {
+        next.placement.from_right = v;
+    }
+    if let Some(v) = input.from_bottom {
+        next.placement.from_bottom = v;
+    }
+    if let Some(v) = input.margin_x {
+        next.placement.margin_x = v;
+    }
+    if let Some(v) = input.margin_y {
+        next.placement.margin_y = v;
+    }
     if let Some(value) = input.x {
         next.x = Some(value);
     }
@@ -31,18 +49,24 @@ pub fn merge_window(previous: &PinConfig, input: &WindowPatch) -> Result<PinConf
         next.y = Some(value);
     }
     super::limits::check(next.width, next.height)?;
-    if next.mode != previous.mode
+    let layout_changed = next.mode != previous.mode
         || next.always_on_top != previous.always_on_top
         || next.decorations != previous.decorations
         || next.rounded != previous.rounded
         || next.transparent_background != previous.transparent_background
-        || next.position_locked != previous.position_locked
         || next.size_locked != previous.size_locked
         || next.width != previous.width
-        || next.height != previous.height
+        || next.height != previous.height;
+    let position_changed = next.position_locked != previous.position_locked
+        || next.placement != previous.placement
         || next.x != previous.x
-        || next.y != previous.y
-    {
+        || next.y != previous.y;
+    let positionless_preset = previous.preset.as_deref().is_some_and(|id| {
+        previous.presets.iter().any(|preset| {
+            preset.id == id && !preset.fields.fullscreen && !preset.fields.apply_position
+        })
+    });
+    if layout_changed || (position_changed && !positionless_preset) {
         next.preset = None;
     }
     Ok(next)
@@ -66,6 +90,22 @@ pub fn matches_expected(pin: &PinConfig, expected: &WindowPatch) -> bool {
         && expected
             .height
             .is_none_or(|value| value == pin.height.round())
+        && expected
+            .monitor_id
+            .as_ref()
+            .is_none_or(|v| v == &pin.placement.monitor_id)
+        && expected
+            .from_right
+            .is_none_or(|v| v == pin.placement.from_right)
+        && expected
+            .from_bottom
+            .is_none_or(|v| v == pin.placement.from_bottom)
+        && expected
+            .margin_x
+            .is_none_or(|v| v == pin.placement.margin_x)
+        && expected
+            .margin_y
+            .is_none_or(|v| v == pin.placement.margin_y)
         && expected.x.is_none_or(|value| Some(value) == pin.x)
         && expected.y.is_none_or(|value| Some(value) == pin.y)
 }
@@ -100,7 +140,25 @@ pub fn update_window(
     {
         return Err(AppMessage::new("errors.windowUndoExpired"));
     }
-    let next = merge_window(&previous, &input)?;
+    let mut next = merge_window(&previous, &input)?;
+    let placement = &mut next.placement;
+    if !placement.monitor_id.is_empty()
+        && (input.monitor_id.is_some() || input.from_right.is_some() || input.from_bottom.is_some())
+    {
+        let displays = super::screens::list(app)?;
+        let window = app.get_webview_window(id);
+        let rect = super::screens::rect(&previous, window.as_ref());
+        if let Some(source) = super::screens::target(&displays, "", rect) {
+            let (mx, my) = super::screens::margins(source, placement, rect);
+            let new_anchor = previous.placement.monitor_id.is_empty();
+            if input.margin_x.is_none() && (new_anchor || input.from_right.is_some()) {
+                placement.margin_x = mx;
+            }
+            if input.margin_y.is_none() && (new_anchor || input.from_bottom.is_some()) {
+                placement.margin_y = my;
+            }
+        }
+    }
     super::settings::apply(app, &previous, next.clone())?;
     let mut actual = current(&state, id)?;
     actual.preset = super::presets::matching_id(app, &actual);
@@ -147,7 +205,7 @@ pub fn update_content(app: &AppHandle, id: &str, input: PinContentInput) -> Resu
     if let Some(source) = &source {
         candidate.source = source.source.clone();
         // 来源更换后内容不再受信任，清除既有文件夹授权。
-        candidate.folder_root = None;
+        candidate.clear_source_grants();
     }
     let target = if source.is_some() && app.get_webview_window(id).is_some() {
         Some(super::initial_url(app, &candidate)?)
@@ -165,7 +223,8 @@ pub fn update_content(app: &AppHandle, id: &str, input: PinContentInput) -> Resu
     {
         pin.name = candidate.name.clone();
         pin.source = candidate.source.clone();
-        pin.folder_root = candidate.folder_root.clone();
+        pin.net_grants = candidate.net_grants.clone();
+        pin.folder_roots = candidate.folder_roots.clone();
     }
     let previous_commits = state.settings.lock().unwrap().site_commits.clone();
     if let Some(source) = &source {
@@ -182,13 +241,15 @@ pub fn update_content(app: &AppHandle, id: &str, input: PinContentInput) -> Resu
         {
             pin.name = previous.name;
             pin.source = previous.source;
-            pin.folder_root = previous.folder_root;
+            pin.net_grants = previous.net_grants;
+            pin.folder_roots = previous.folder_roots;
         }
         state.settings.lock().unwrap().site_commits = previous_commits;
         return Err(error);
     }
     if let Some(source) = source {
         source.committed();
+        crate::automation::invalidate_content_document(app, id);
     }
     crate::automation::touch(app, id);
     if let Some(window) = app.get_webview_window(id) {

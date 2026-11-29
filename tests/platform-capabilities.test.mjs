@@ -142,3 +142,15 @@ test('透明预设被受限平台过滤，回退仅清除不支持的透明偏�
     transparentBackground: false,
   });
 });
+
+test('不含位置的预设在禁用位置锁的平台上仍可应用', () => {
+  const positionless = {
+    ...presets[1],
+    id: 'positionless',
+    positionLocked: true,
+    applyPosition: false,
+    fullscreen: false,
+  };
+  assert.equal(supportsWindow(positionless, limited), true);
+  assert.equal(supportsWindow({ ...positionless, fullscreen: true }, limited), false);
+});

@@ -30,6 +30,9 @@ fn collects_browser_storages() {
 /// 引导页先取随包数据再跳转，即使取数失败也会落到入口。
 fn restores_then_redirects() {
     let page = restore_page(crate::models::AppLocale::ZhCn);
+    assert!(page.contains(r#"<script src="/__pinpage__/restore.js"></script>"#));
+    assert!(!page.contains("<script>"));
+    let page = include_str!("./restore.js");
     assert!(page.contains("/__pinpage__/data.json"));
     assert!(page.contains("location.replace(target)"));
     assert!(page.contains("indexedDB.open"));

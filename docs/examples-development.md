@@ -20,7 +20,7 @@
 新工具使用 `examples/<工具名>/manifest.json` 和 `site/`。清单入口相对于 `site/`，通常为 `index.html`，也可使用安全子目录；源码清单可省略 `files` 和 `exportedAt`，打包器会统计文件数并固定示例时间戳。字段和数值约束以公共页面包参考为准。
 
 - 示例是独立静态站点，不经过工作台 Vue/Vite 构建。优先使用浏览器原生 HTML、CSS 和 JavaScript，运行文件不直接引用工作台 `src/` 或依赖包名。
-- 示例的脚本、样式和必要资源随站点提供；时间工具、便签与待办、日历和看板离线可用，文件夹与监控使用宿主能力。[自选行情](../examples/stocks/README.md)已接入内置示例库并明确标记需要联网，按公共制作指南处理数据来源、CORS、缓存和失败状态。
+- 示例的脚本、样式和必要资源随站点提供；时间工具和随手便签离线可用，文件夹与系统监控使用宿主能力。[自选行情](../examples/stocks/README.md)与桌面天气已接入内置示例库并明确标记需要联网，按公共制作指南处理数据来源、CORS、宿主网络授权、缓存和失败状态。
 - 页面内容默认中文，不随工作台语言切换。示例库卡片标题和新建页面名称属于宿主文案，需要维护中英文资源。
 - `src-tauri/build/examples.rs` 递归收集 `site/` 下的真实文件，保留相对目录，生成可复现的标准 `.pinpage`。新增 CSS、模块、JSON 和图片自动打包；不维护逐文件 Rust 映射，不使用符号链接或目录联接。
 - `pnpm examples:pack` 将包写到 `dist/examples/`，用于独立导入和分享。不要混入其他工具资源或个人存储快照，不提交生成包。
@@ -31,19 +31,17 @@
 
 按任务选择最接近的现有实现：
 
-| 示例                                                      | 参考内容                                 |
-| --------------------------------------------------------- | ---------------------------------------- |
-| [计时器](../examples/timer/site/index.html)               | ES 模块、JSON、截止时间和 IndexedDB      |
-| [便签](../examples/notes/site/notes.js)                   | 编辑即保存                               |
-| [待办](../examples/notes/site/tasks.js)                   | 旧数据迁移、编辑、排序和撤销删除         |
-| [时钟](../examples/timer/site/clock.js)                   | 基于真实时间刷新                         |
-| [文件夹](../examples/folder/site/controller.js)           | 能力探测、逐页授权、导航竞态、打开和定位 |
-| [系统监控](../examples/system-monitor/site/controller.js) | 共享采样串行轮询、时效判断与演示降级     |
-| [日历与倒数日](../examples/calendar/site/date-state.js)   | 本地日历日计算与跨夏令时边界             |
-| [轻量看板](../examples/kanban/site/board-state.js)        | 卡片校验和状态流转                       |
-| [自选行情](../examples/stocks/site/list-model.js)         | 缓存名称筛选、展示排序与联网缓存         |
+| 示例                                                           | 参考内容                                       |
+| -------------------------------------------------------------- | ---------------------------------------------- |
+| [计时器](../examples/timer/site/index.html)                    | ES 模块、JSON、截止时间与响应式布局            |
+| [时钟](../examples/timer/site/modules/clock.js)                | 基于真实时间刷新                               |
+| [随手便签](../examples/notes/site/modules/model.js)            | 草稿片段提取、待办与汇总便签状态流转           |
+| [桌面天气](../examples/weather/site/modules/host-net.js)       | 宿主网络能力探测、逐页域名授权与响应清洗       |
+| [自选行情](../examples/stocks/site/modules/list-model.js)      | 缓存名称筛选、展示排序与联网缓存               |
+| [文件夹](../examples/folder/site/modules/host.js)              | 能力探测、多根目录逐页授权、近期查询与文件打开 |
+| [系统监控](../examples/system-monitor/site/modules/host.js)    | 共享采样串行轮询、阈值分级与演示降级           |
 
-宿主接入可复用 [folder-api.js](../examples/folder/site/folder-api.js) 或 [monitor-api.js](../examples/system-monitor/site/monitor-api.js) 的薄封装；调用方式、能力版本、错误结构、权限和出站限制以公共宿主契约为准，不自行发明 IPC 通道。普通浏览器中的演示数据应明确标注。
+宿主接入可复用 [folder/modules/host.js](../examples/folder/site/modules/host.js)、[system-monitor/modules/host.js](../examples/system-monitor/site/modules/host.js) 或 [weather/modules/host-net.js](../examples/weather/site/modules/host-net.js) 的薄封装；调用方式、能力版本、错误结构、权限和出站限制以公共宿主契约为准，不自行发明 IPC 通道。普通浏览器中的演示数据应明确标注。
 
 维护宿主实现时，对照 `src-tauri/src/host.rs`、`folder.rs`、`pathguard.rs` 与 `commands/`，权限声明在 `src-tauri/capabilities/page-host.json`、`page-folder.json`。消息码对应 `locales/*/native.json` 的资源键；接口或能力变化时直接更新公共契约，并同步权限和中英文消息。
 
@@ -74,7 +72,7 @@ Rust 枚举使用 `#[serde(rename_all = "camelCase")]`，前端 ID 与实际序�
 
 每次添加生成独立副本和页面来源，可复用同一工具的存储键。修改源码或升级应用不会覆盖旧副本；验证新版时重新添加或重新导入，保留用户数据。相同页面更换来源仍保留同源存储，数据结构修改需要兼容旧数据。
 
-合并后的规范入口为 `timer`（时间工具）和 `notes`（便签与待办）；旧 `clock`、`checklist` 白名单标识映射到对应新包，不重复分发旧源码。新页面读取旧计时、时钟、便签和待办的存储键，只能迁移当前页面来源中的数据，不能跨独立副本自动合并。窗口预设只管理原生布局，计时模式、同屏视图和外观偏好由页面分别保存。
+内置规范入口为 `timer`（时间工具）、`notes`（随手便签）、`weather`（桌面天气）、`stocks`（自选行情）、`folder`（文件夹）和 `systemMonitor`（系统监控）。窗口预设只管理原生布局，工具模式、主题与外观偏好由页面分别保存。
 
 ## 按改动验证
 

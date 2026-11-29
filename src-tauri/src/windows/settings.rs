@@ -25,6 +25,9 @@ pub fn merge(pin: &PinConfig, input: &PinSettingsInput) -> Result<PinConfig, App
     next.page_context_menu = input.page_context_menu;
     next.width = input.width;
     next.height = input.height;
+    if pin.x != Some(input.x) || pin.y != Some(input.y) {
+        next.placement = Default::default();
+    }
     next.x = Some(input.x);
     next.y = Some(input.y);
     next.preset = input.preset.clone();
@@ -35,13 +38,16 @@ pub fn merge(pin: &PinConfig, input: &PinSettingsInput) -> Result<PinConfig, App
 pub(super) fn apply(
     app: &AppHandle,
     previous: &PinConfig,
-    next: PinConfig,
+    mut next: PinConfig,
 ) -> Result<(), AppMessage> {
     // 关闭的页面没有原生窗口，也必须在这里拦截非法能力，不能只依赖 apply 的窗口分支。
     crate::platform::validate_pin(crate::platform::capabilities(), &next)?;
+    if app.get_webview_window(&next.id).is_none() && !next.placement.monitor_id.is_empty() {
+        super::geometry::resolve(app, &mut next)?;
+    }
     if let Some(window) = app.get_webview_window(&next.id) {
-        if let Err(error) = crate::platform::apply(&window, &next) {
-            if let Err(rollback) = crate::platform::apply(&window, previous) {
+        if let Err(error) = super::geometry::apply(&window, &next, false) {
+            if let Err(rollback) = super::geometry::apply(&window, previous, false) {
                 state::report(
                     app,
                     crate::i18n::caused_by(
@@ -111,7 +117,7 @@ pub fn update(app: &AppHandle, id: &str, input: PinSettingsInput) -> Result<(), 
     let refreshed = prepared.is_some();
     if let Some(prepared) = &prepared {
         next.source = prepared.source.clone();
-        next.folder_root = None;
+        next.clear_source_grants();
     }
     // 先算出新来源的首屏地址：导入内容缺失等问题应在落盘前暴露，且关闭的窗口无需导航。
     let target = if refreshed && app.get_webview_window(id).is_some() {
@@ -131,6 +137,7 @@ pub fn update(app: &AppHandle, id: &str, input: PinSettingsInput) -> Result<(), 
     }
     if let Some(prepared) = prepared {
         prepared.committed();
+        crate::automation::invalidate_content_document(app, id);
     }
     crate::automation::touch(app, id);
     if let Some(url) = target {

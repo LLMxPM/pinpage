@@ -1,5 +1,5 @@
 // 功能：定义全局设置、窗口手势修饰键及严格输入与容错配置的转换契约。
-use super::{LocalePreference, PinConfig, WindowPreset};
+use super::{FolderRoot, LocalePreference, PinConfig, WindowPreset};
 use crate::errors::AppMessage;
 use serde::{Deserialize, Serialize};
 
@@ -14,7 +14,7 @@ pub enum GestureModifier {
 }
 
 /// 当前配置结构版本；更高版本按“未来配置”只读保护，更低版本在加载时迁移。
-pub const SCHEMA_VERSION: u32 = 2;
+pub const SCHEMA_VERSION: u32 = 3;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -27,6 +27,7 @@ pub struct Settings {
     #[serde(deserialize_with = "lenient_gesture_modifier")]
     pub gesture_modifier: GestureModifier,
     pub restore_session: bool,
+    pub follow_system_proxy: bool,
     /// 本机控制默认开启；只允许受信任工作台修改，CLI 不能自启权限。
     pub local_control: bool,
     /// 自动化安装的持久去重映射，不随页面包导出。
@@ -49,7 +50,20 @@ where
     let values = Vec::<serde_json::Value>::deserialize(deserializer)?;
     Ok(values
         .into_iter()
-        .filter_map(|value| serde_json::from_value(value).ok())
+        .filter_map(|mut value| {
+            // 只有缺少新字段才读取旧授权，显式空列表不会让旧授权复活。
+            if value.get("folderRoots").is_none() {
+                let legacy = value
+                    .get("folderRoot")
+                    .and_then(serde_json::Value::as_str)
+                    .filter(|path| !path.is_empty());
+                if let Some(path) = legacy {
+                    let root = FolderRoot::new("default".into(), path.into(), None);
+                    value["folderRoots"] = serde_json::json!([root]);
+                }
+            }
+            serde_json::from_value(value).ok()
+        })
         .collect())
 }
 
@@ -91,6 +105,7 @@ impl Default for Settings {
             locale: LocalePreference::default(),
             gesture_modifier: GestureModifier::default(),
             restore_session: true,
+            follow_system_proxy: cfg!(windows),
             local_control: true,
             automation_clients: Default::default(),
             site_commits: Default::default(),
@@ -108,6 +123,7 @@ pub struct SettingsInput {
     /// 不使用磁盘配置的容错规则，避免错误输入被静默保存为 Ctrl。
     pub gesture_modifier: String,
     pub restore_session: bool,
+    pub follow_system_proxy: Option<bool>,
 }
 
 /// 全局设置的可编辑部分，不包含页面配置。
@@ -116,6 +132,7 @@ pub struct WorkspaceSettings {
     pub locale: LocalePreference,
     pub gesture_modifier: GestureModifier,
     pub restore_session: bool,
+    pub follow_system_proxy: Option<bool>,
 }
 
 impl WorkspaceSettings {
@@ -137,6 +154,7 @@ impl WorkspaceSettings {
             locale,
             gesture_modifier,
             restore_session: input.restore_session,
+            follow_system_proxy: input.follow_system_proxy,
         })
     }
 
@@ -146,6 +164,7 @@ impl WorkspaceSettings {
             locale: settings.locale,
             gesture_modifier: settings.gesture_modifier,
             restore_session: settings.restore_session,
+            follow_system_proxy: Some(settings.follow_system_proxy),
         }
     }
 }

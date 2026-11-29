@@ -13,23 +13,32 @@ export type AppLocale = 'zh-CN' | 'en-US';
 export type GestureModifier = 'ctrl' | 'shift' | 'disabled';
 
 /// 内置示例来源，与 Rust 的 ExampleId 白名单一致，不接受任意资源路径。
-export type ExampleId =
-  | 'timer'
-  | 'notes'
-  | 'checklist'
-  | 'clock'
-  | 'folder'
-  | 'systemMonitor'
-  | 'stocks'
-  | 'calendar'
-  | 'kanban';
+export type ExampleId = 'timer' | 'notes' | 'weather' | 'stocks' | 'folder' | 'systemMonitor';
 
 export type PageSource = { kind: 'url'; url: string } | { kind: 'bundled'; entry: string };
 
 export type SourceInput =
   { kind: 'url'; address: string } | { kind: 'import'; ticket: string; entry: string };
 
+/// 设备标识为空时使用虚拟桌面绝对坐标，逻辑边距以窗口外框为准。
+export interface Placement {
+  monitorId: string;
+  fromRight: boolean;
+  fromBottom: boolean;
+  marginX: number;
+  marginY: number;
+}
+export interface ScreenInfo {
+  id: string;
+  name: string;
+  primary: boolean;
+  bounds: { w: number; h: number };
+  scale: number;
+}
 export interface PinConfig {
+  netGrants?: { grantId: string; hostPattern: string }[];
+  hasFolderAccess?: boolean;
+  placement?: Placement;
   id: string;
   name: string;
   source: PageSource;
@@ -75,7 +84,7 @@ export interface PinSettingsInput {
 }
 
 /// 窗口即时设置不携带名称或来源，避免覆盖内容草稿与最新几何信息。
-export type WindowValues = Omit<PinSettingsInput, 'name' | 'source' | 'preset'>;
+export type WindowValues = Omit<PinSettingsInput, 'name' | 'source' | 'preset'> & Placement;
 export type WindowPatch = Partial<WindowValues>;
 
 /// 原生事务前后快照，供撤销使用，避免依赖可能滞后的前端回传。
@@ -95,6 +104,24 @@ export interface PresetInput extends PresetFields {
   name: string;
 }
 
+/// 九宫格快速停靠锚点，与 Rust `dock:<anchor>` 动作一一对应。
+export type DockAnchor =
+  | 'topLeft'
+  | 'top'
+  | 'topRight'
+  | 'left'
+  | 'center'
+  | 'right'
+  | 'bottomLeft'
+  | 'bottom'
+  | 'bottomRight';
+
+/// 原生菜单签发的页面设置直达意图；`savePreset` 为真时自动展开预设命名输入。
+export interface PendingPinSettings {
+  id: string;
+  savePreset: boolean;
+}
+
 /// 预设包含的外观与几何字段，与 Rust `PresetFields` 一致。
 export interface PresetFields {
   mode: 'floating' | 'desktop';
@@ -111,6 +138,8 @@ export interface PresetFields {
   fy: number;
   /// 全屏项在应用时按目标显示器整屏尺寸换算，忽略 width/height。
   fullscreen: boolean;
+  /// 是否在应用该预设时同步设置位置与位置锁；为 false 时保留原窗口位置。
+  applyPosition: boolean;
 }
 
 /// 窗口预设；均为用户自定义项，名称直接使用用户输入。
@@ -125,6 +154,7 @@ export type PlatformDragModifier = 'alt' | 'option';
 /// 当前构建实际支持的窗口能力，与 Rust `PlatformCapabilities` 一致。
 export interface PlatformCapabilities {
   desktopMode: boolean;
+  systemProxy: boolean;
   rounded: boolean;
   transparentBackground: boolean;
   positionLock: boolean;
@@ -148,6 +178,7 @@ export interface SettingsInput {
   locale: LocalePreference;
   gestureModifier: GestureModifier;
   restoreSession: boolean;
+  followSystemProxy: boolean;
 }
 
 export interface Settings extends SettingsInput {
@@ -156,6 +187,7 @@ export interface Settings extends SettingsInput {
 }
 
 export interface Snapshot {
+  screens?: ScreenInfo[];
   /// 系统登录自启注册的实际状态，不随页面配置迁移。
   autostart: AutostartStatus;
   settings: Settings;

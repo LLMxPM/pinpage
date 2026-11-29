@@ -2,9 +2,10 @@
 mod actions;
 pub(crate) mod editor;
 mod events;
-mod geometry;
+pub(crate) mod geometry;
 pub(crate) mod limits;
 pub(crate) mod presets;
+pub(crate) mod screens;
 mod settings;
 pub use actions::action;
 pub use settings::update;
@@ -100,7 +101,8 @@ pub fn show_manager(app: &AppHandle) {
             .center()
             // 原生标题栏会与自绘顶栏叠成两层，管理窗口只保留界面内的一条。
             .decorations(false)
-            .shadow(false)
+            // 启用原生阴影，Windows 11 会同时为普通窗口绘制系统圆角。
+            .shadow(true)
             .on_navigation(manager_navigation)
             .on_new_window(|_, _| NewWindowResponse::Deny)
             .build();
@@ -115,9 +117,9 @@ pub fn show_manager(app: &AppHandle) {
     });
 }
 
-/// 窗口菜单「页面设置」直达：先记录意图再激活或创建管理窗口。
+/// 窗口菜单「页面设置」或「另存为预设…」直达：先记录意图再激活或创建管理窗口。
 /// 管理窗口可能尚未挂载，事件会丢失，前端挂载后另经 take 命令兜底取走意图。
-pub fn open_pin_settings(app: &AppHandle, id: &str) {
+pub fn open_pin_settings(app: &AppHandle, id: &str, save_preset: bool) {
     let state = app.state::<AppState>();
     if !state
         .settings
@@ -129,7 +131,10 @@ pub fn open_pin_settings(app: &AppHandle, id: &str) {
     {
         return;
     }
-    *state.pending_pin_settings.lock().unwrap() = Some(id.to_string());
+    *state.pending_pin_settings.lock().unwrap() = Some(crate::models::PendingPinSettings {
+        id: id.to_string(),
+        save_preset,
+    });
     show_manager(app);
     let _ = app.emit_to("main", "open-pin-settings", ());
 }
@@ -168,14 +173,7 @@ pub fn initial_url(app: &AppHandle, pin: &PinConfig) -> Result<url::Url, AppMess
     if !pending.is_file() {
         return Ok(url);
     }
-    let mut target = url::Url::parse(&format!(
-        "pinpage://{}{}",
-        pin.id,
-        crate::data::RESTORE_PAGE
-    ))
-    .map_err(|error| AppMessage::new("errors.localUrlInvalid").detail(error))?;
-    target.query_pairs_mut().append_pair("entry", entry);
-    Ok(target)
+    content::restore_url(&pin.id, entry)
 }
 
 /// 把已打开窗口指向新的首屏地址，避免销毁重建带来的窗口抖动与几何丢失。
@@ -254,7 +252,7 @@ pub fn open_pin(app: &AppHandle, pin: &PinConfig) -> Result<(), AppMessage> {
         })
         .on_new_window(move |url, _| {
             if matches!(url.scheme(), "http" | "https")
-                && !url.host_str().unwrap_or("").starts_with("pinpage.")
+                && !url.host_str().is_some_and(content::is_bundled_http_host)
             {
                 if let Err(error) = popup_app.opener().open_url(url.as_str(), None::<&str>) {
                     state::report(
@@ -286,12 +284,7 @@ pub fn open_pin(app: &AppHandle, pin: &PinConfig) -> Result<(), AppMessage> {
     #[cfg(windows)]
     crate::automation::lifecycle::attach(&window);
     let setup = (|| {
-        geometry::restore(&window, pin)?;
-        let mut positioned = pin.clone();
-        let position = crate::platform::position(&window)?;
-        positioned.x = Some(position.x);
-        positioned.y = Some(position.y);
-        crate::platform::apply(&window, &positioned)?;
+        geometry::apply(&window, pin, true)?;
         window
             .show()
             .map_err(|error| AppMessage::new("errors.windowApplyFailed").detail(error))

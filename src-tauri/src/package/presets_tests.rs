@@ -65,6 +65,25 @@ fn named_presets_round_trip_twice_independently_of_default_layout() {
         serde_json::to_value(read_manifest(&again).unwrap().window_presets).unwrap(),
         serde_json::to_value(original).unwrap()
     );
+    let mut without_pos = standard_fields();
+    without_pos.apply_position = false;
+    let positionless_pkg = fixture.0.join("out/positionless.pinpage");
+    write_dir(
+        &restored,
+        "无位置",
+        &extracted.entry,
+        None,
+        None,
+        &[WindowPreset {
+            id: "compact".into(),
+            name: "紧凑".into(),
+            fields: without_pos,
+        }],
+        &positionless_pkg,
+    )
+    .unwrap();
+    let extracted_pos = read_manifest(&positionless_pkg).unwrap();
+    assert!(!extracted_pos.window_presets[0].fields.apply_position);
 }
 
 #[test]
