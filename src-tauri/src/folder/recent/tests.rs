@@ -85,14 +85,11 @@ async fn aggregates_newest_files_across_roots() {
 }
 
 #[tokio::test]
-/// 创建时间达到边界时，即使最后修改时间更早，文件仍进入结果。
+/// 以文件系统实际保存的创建时间为边界，覆盖修改时间更早或两者相等的情况。
 async fn includes_files_by_creation_time() {
     let fixture = Fixture::new();
     let root = grant(&fixture, "root");
     let path = root.path.join("a.txt");
-    let Some(created) = timestamp_ms(fs::metadata(&path).unwrap().created()) else {
-        return;
-    };
     let modified = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
     fs::File::options()
         .write(true)
@@ -100,6 +97,17 @@ async fn includes_files_by_creation_time() {
         .unwrap()
         .set_times(fs::FileTimes::new().set_modified(modified))
         .unwrap();
+    // 部分文件系统会将创建时间随更早的修改时间一起回拨。
+    let metadata = fs::metadata(&path).unwrap();
+    let Some(created) = timestamp_ms(metadata.created()) else {
+        return;
+    };
+    let modified = timestamp_ms(metadata.modified()).unwrap();
+    if cfg!(windows) {
+        assert!(modified < created, "Windows 夹具须仅依靠创建时间命中");
+    } else {
+        assert!(modified <= created);
+    }
     let listing = recent(&[root], created, 10).await;
     let file = listing
         .entries
@@ -107,7 +115,7 @@ async fn includes_files_by_creation_time() {
         .find(|file| file.path == "a.txt")
         .unwrap();
     assert_eq!(file.created_ms, Some(created));
-    assert!(file.modified_ms.unwrap() < created);
+    assert_eq!(file.modified_ms, Some(modified));
 }
 
 #[test]

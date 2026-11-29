@@ -270,11 +270,9 @@ fn apply_position_defaults_and_normalizes_position_lock() {
 
     let mut pin = plain_pin("p-keep-lock");
     pin.position_locked = true;
-    initialize_fields(
-        &mut pin,
-        &mut normalized_fields,
-        crate::platform::capabilities(),
-    );
+    let mut capabilities = crate::platform::capabilities();
+    capabilities.position_lock = true;
+    initialize_fields(&mut pin, &mut normalized_fields, capabilities);
     assert!(pin.position_locked, "不含位置预设不覆盖既有位置锁");
     assert_eq!((pin.width, pin.height), (320., 220.));
 }
