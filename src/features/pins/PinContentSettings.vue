@@ -2,7 +2,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import PinNetworkSettings from './PinNetworkSettings.vue';
 import AppSelect from '../../components/AppSelect.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import { usePinSourceDraft } from './usePinSourceDraft';
@@ -18,6 +17,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   error: [error: UiMessage];
   dirty: [value: boolean];
+  sourceDirty: [value: boolean];
   pending: [value: boolean];
 }>();
 const { t } = useI18n();
@@ -31,6 +31,11 @@ const currentEntry = computed(() =>
   props.pin.source.kind === 'bundled' ? props.pin.source.entry : '',
 );
 watch(dirty, (value) => emit('dirty', value), { immediate: true });
+watch(
+  () => draft.dirty,
+  (value) => emit('sourceDirty', value),
+  { immediate: true },
+);
 watch(
   () => draft.choosing,
   (value) => emit('pending', value),
@@ -112,12 +117,6 @@ function reset() {
       <button v-if="dirty" type="button" class="text-button" @click="reset">
         {{ t('ui.pinSettings.discardContent') }}
       </button>
-      <PinNetworkSettings
-        v-if="!isUrl && !draft.dirty"
-        :key="pin.id"
-        :pin="pin"
-        @error="emit('error', $event)"
-      />
     </fieldset>
   </form>
 </template>

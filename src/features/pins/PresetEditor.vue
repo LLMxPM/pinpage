@@ -2,7 +2,8 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
-import WindowFields from './WindowFields.vue';
+import PinAppearanceFields from './PinAppearanceFields.vue';
+import PinGeometryFields from './PinGeometryFields.vue';
 import { fallbackWindowFields } from './platform';
 import { DOCK_ANCHORS, presetLabel } from './presets';
 import type { PlatformCapabilities, PresetInput, WindowPreset } from '../../types';
@@ -68,11 +69,20 @@ function save() {
       <label class="check-row preset-fullscreen"
         ><input v-model="input.fullscreen" type="checkbox" />{{ t('ui.presets.fullscreen') }}</label
       >
-      <WindowFields
+      <div class="form-section">
+        <PinAppearanceFields
+          :values="input"
+          :capabilities="capabilities"
+          :disabled="busy"
+          show-heading
+        />
+      </div>
+      <PinGeometryFields
         :values="input"
         :fullscreen="input.fullscreen"
         :capabilities="capabilities"
         :disabled="busy"
+        embedded
       />
       <div class="form-section">
         <div class="section-head">

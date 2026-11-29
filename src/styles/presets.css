@@ -1,36 +1,4 @@
-/* 功能：页面设置分区、实时状态以及预设管理列表、编辑与确认的布局。 */
-/* 标题栏内的分段切换：紧凑胶囊，激活项浮于浅色底槽之上。 */
-.settings-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: #f2f4f7;
-}
-.settings-tabs button {
-  padding: 5px 14px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.settings-tabs button.active {
-  background: #fff;
-  color: var(--accent-hover);
-  font-weight: 600;
-  box-shadow: 0 1px 2px #1f293714;
-}
-@media (max-width: 540px) {
-  .settings-tabs {
-    padding: 2px;
-  }
-  .settings-tabs button {
-    padding: 5px 10px;
-    font-size: 12.5px;
-  }
-}
+/* 功能：页面设置实时状态以及预设管理列表、编辑与确认的布局。 */
 .closed-hint {
   margin: 0 0 12px;
 }
