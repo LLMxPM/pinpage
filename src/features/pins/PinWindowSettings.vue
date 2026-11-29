@@ -6,16 +6,18 @@ import HintTip from '../../components/HintTip.vue';
 import WindowFields from './WindowFields.vue';
 import PinPresetPicker from './PinPresetPicker.vue';
 import { useLiveWindow } from './useLiveWindow';
-import type { PinConfig, PlatformCapabilities, WindowPatch } from '../../types';
+import type { DockAnchor, PinConfig, PlatformCapabilities, WindowPatch } from '../../types';
 
 const props = defineProps<{
   screens?: import('../../types').ScreenInfo[];
   pin: PinConfig;
   capabilities: PlatformCapabilities;
   open: boolean;
+  savePresetRequest?: number;
   apply: (patch: WindowPatch) => Promise<PinConfig | null>;
   applyPreset: (id: string) => Promise<boolean>;
-  savePreset: (name: string, id?: string) => Promise<boolean>;
+  dock: (anchor: DockAnchor) => Promise<boolean>;
+  savePreset: (name: string, id?: string, applyPosition?: boolean) => Promise<boolean>;
 }>();
 const emit = defineEmits<{
   manage: [];
@@ -53,9 +55,13 @@ watch(
 async function applyPreset(id: string) {
   return (await live.flush()) && (await props.applyPreset(id));
 }
+/// 快捷停靠等待即时尺寸或外观变更落地后再执行定位。
+async function dock(anchor: DockAnchor) {
+  return (await live.flush()) && (await props.dock(anchor));
+}
 /// 另存和覆盖都只读取已经确认生效的窗口快照。
-async function savePreset(name: string, id?: string) {
-  return (await live.flush()) && (await props.savePreset(name, id));
+async function savePreset(name: string, id?: string, applyPosition?: boolean) {
+  return (await live.flush()) && (await props.savePreset(name, id, applyPosition));
 }
 /// 放弃未生效的数字输入，由弹窗底栏的“恢复实际值”调用。
 defineExpose({ resetInput: () => live.reset() });
@@ -69,6 +75,7 @@ defineExpose({ resetInput: () => live.reset() });
     <PinPresetPicker
       :pin="pin"
       :capabilities="capabilities"
+      :save-preset-request="savePresetRequest"
       :apply="applyPreset"
       :save="savePreset"
       @manage="emit('manage')"
@@ -81,6 +88,7 @@ defineExpose({ resetInput: () => live.reset() });
       :screens="screens"
       :capabilities="capabilities"
       @commit="live.commit"
+      @dock="dock"
     />
     <div v-if="capabilities.windowGestures" class="pin-setting-checks">
       <span class="check-with-tip">

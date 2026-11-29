@@ -16,7 +16,7 @@ import { useWorkspace } from './features/pins/useWorkspace';
 import { useUpdateSubscription } from './features/updates/useUpdates';
 import { text } from './i18n/messages';
 import { desktopAvailable } from './services/desktop';
-import type { CreatePin, PinConfig } from './types';
+import type { CreatePin, DockAnchor, PinConfig } from './types';
 
 const { t } = useI18n();
 const { updateAvailable } = useUpdateSubscription();
@@ -32,6 +32,7 @@ const {
   notices,
   settingsOpen,
   editingPinId,
+  savePresetRequest,
   editingPin,
   savePin,
   openCount,
@@ -40,6 +41,7 @@ const {
   exportPin,
   action,
   applyPreset,
+  dockPin,
   savePreset,
   deletePreset,
   writePreset,
@@ -119,11 +121,13 @@ async function createAndClose(input: CreatePin) {
   if (await create(input)) creatingOpen.value = false;
 }
 
-/// 所有页面删除先进入明确的确认弹窗，预设切换直接交给原生层组合应用。
+/// 所有页面删除先进入明确的确认弹窗，预设切换与快捷停靠交给原生层处理。
 function cardAction(id: string, operation: string) {
   error.value = null;
   if (operation === 'delete') deletingPin.value = pins.value.find((pin) => pin.id === id) ?? null;
   else if (operation.startsWith('preset:')) void applyPreset(id, operation.slice('preset:'.length));
+  else if (operation.startsWith('dock:'))
+    void dockPin(id, operation.slice('dock:'.length) as DockAnchor);
   else void action(id, operation);
 }
 
@@ -141,6 +145,7 @@ async function confirmDelete() {
 /// 页面设置从卡片进入，共享相同的错误与关闭语义。
 function editPin(id: string) {
   error.value = null;
+  savePresetRequest.value = 0;
   editingPinId.value = id;
 }
 </script>
@@ -315,13 +320,20 @@ function editPin(id: string) {
       :capabilities="snapshot.capabilities"
       :busy="busy"
       :error="error"
-      @close="editingPinId = null"
+      :save-preset-request="savePresetRequest"
+      @close="
+        editingPinId = null;
+        savePresetRequest = 0;
+      "
       @error="error = $event"
       :open="!!snapshot.runtime[editingPin.id]?.open"
       :can-undo="undoState?.id === editingPin.id"
       :apply-window="(patch) => applyWindow(editingPin!.id, patch)"
       :apply-preset="(id) => applyPreset(editingPin!.id, id)"
-      :save-preset="(name, id) => savePreset(editingPin!.id, name, id)"
+      :dock="(anchor) => dockPin(editingPin!.id, anchor)"
+      :save-preset="
+        (name, id, applyPosition) => savePreset(editingPin!.id, name, id, applyPosition)
+      "
       :save-content="savePin"
       :undo="() => undoWindow(editingPin!.id)"
       @manage="managePresets"

@@ -1,6 +1,19 @@
-// 功能：把窗口预设转换为界面显示名与尺寸摘要，并判断外观字段是否与某个预设一致。
+// 功能：提供窗口预设九宫格锚点常量、显示名与尺寸摘要。
 import { i18n } from '../../i18n';
-import type { WindowPreset } from '../../types';
+import type { DockAnchor, WindowPreset } from '../../types';
+
+/// 九宫格标准停靠锚点顺序，预设编辑器与快捷停靠共用同一组枚举。
+export const DOCK_ANCHORS: readonly DockAnchor[] = [
+  'topLeft',
+  'top',
+  'topRight',
+  'left',
+  'center',
+  'right',
+  'bottomLeft',
+  'bottom',
+  'bottomRight',
+];
 
 /// 预设均为用户自定义项，显示名直接使用用户输入的名称。
 export function presetLabel(preset: WindowPreset): string {

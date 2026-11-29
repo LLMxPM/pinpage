@@ -4,6 +4,13 @@
 
 历史条目的「未发布」表示记录当时状态；本次实际分发范围见[0.3.0 更新说明](release-notes/0.3.0.md)，历史实测结论仍保持原环境与范围。
 
+## 2026-11-29 预设位置可选解耦、九宫格停靠与右键另存预设（未发布）
+
+- 页面级预设增加 `applyPosition`（缺省为 `true` 兼容旧配置与旧页面包）；设 `false` 且非全屏时，应用预设只更新外观、尺寸与大小锁，保留原窗口位置、屏幕边距及位置锁，并在不改变位置时夹紧到工作区；拖动位置或切换位置锁不清除匹配标记。所有内置示例的 `windowPresets` 调整为 `applyPosition: false` 并重新打包；编辑器与新建保存行支持勾选是否包含位置（工作台新建默认不绑定位置）。
+- 新增九宫格快捷停靠（`dock:<anchor>`），仅移动窗口到当前或首选屏幕工作区对应锚点并同步更新 `placement` 基准边与边距，不改动尺寸、外观与锁状态；接入内容窗原生右键菜单「停靠位置」子菜单、卡片更多菜单与设置页「尺寸与位置」。
+- 内容窗原生右键菜单新增「另存为预设…」，经 `PendingPinSettings { id, savePreset }` 一次性意图拉起管理界面并直达该页窗口设置，自动展开且聚焦预设命名输入框。CLI `window presets save` 新增可选 `--apply-position <true|false>`（缺省仍为 `true` 保持现有自动化契约）。
+- **验收边界**：自动检查通过 `cargo test -p pinpage --lib`（164 项）、`pinpage-cli`（4 项）、`pinpage-protocol`（4 项）、`pinpage-skills`（6 项）、`pnpm test:ui`（30 项）、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo fmt --check`、`pnpm format:check`、`pnpm examples:pack` 与 `pnpm build`（含尺寸、i18n 291/212 键、技能、`vue-tsc` 与 Vite 生产构建）；用户本地开发实例桌面手工验证预设解耦、九宫格停靠与右键另存预设通过。多屏/DPI 专项及 CLI `--apply-position` 自动化端到端脚本仍待实测。
+
 ## 2026-11-29 系统代理与逐页局域网授权（未发布）
 
 - Windows 独立 Debug 实例从已安装天气页导入相同站点文件，空缓存启动。本机 DNS 为腾讯天气域名返回 Fake IP，系统代理指向 FlClash。仅授权 wis.qq.com 后，组件显示实况与逐小时预报，手动刷新成功。通过工作台关闭跟随代理后，同一页刷新显示地址被拒并展示缓存；重新开启后刷新恢复。正式安装实例和天气页配置未替换。

@@ -167,6 +167,7 @@ fn preset_validation_checks_each_capability() {
         fx: 1.,
         fy: 1.,
         fullscreen: false,
+        apply_position: true,
     };
     assert!(validate_preset(full(), &desktop).is_ok());
     assert_eq!(
@@ -215,7 +216,18 @@ fn transparency_has_its_own_capability_boundary() {
         fx: 0.5,
         fy: 0.5,
         fullscreen: false,
+        apply_position: true,
     };
     fields.transparent_background = true;
     assert!(validate_preset(limited(), &fields).is_err());
+
+    let mut positionless = PresetFields {
+        position_locked: true,
+        apply_position: false,
+        transparent_background: false,
+        ..fields
+    };
+    assert!(validate_preset(limited(), &positionless).is_ok());
+    positionless.fullscreen = true;
+    assert!(validate_preset(limited(), &positionless).is_err());
 }

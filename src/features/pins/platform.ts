@@ -18,18 +18,21 @@ export const disabledCapabilities: PlatformCapabilities = {
 type CapabilityFields = Pick<
   PresetFields,
   'mode' | 'decorations' | 'rounded' | 'transparentBackground' | 'positionLocked' | 'sizeLocked'
->;
+> &
+  Partial<Pick<PresetFields, 'applyPosition' | 'fullscreen'>>;
 
 /// 页面或预设是否只使用当前平台实际支持的能力。
+/// 不含位置的预设不应用位置锁，因此跳过 `positionLock` 校验。
 export function supportsWindow(
   fields: CapabilityFields,
   capabilities: PlatformCapabilities,
 ): boolean {
+  const withPosition = fields.applyPosition !== false || fields.fullscreen === true;
   return (
     (fields.mode === 'floating' || capabilities.desktopMode) &&
     (!fields.rounded || capabilities.rounded) &&
     (!fields.transparentBackground || capabilities.transparentBackground) &&
-    (!fields.positionLocked || capabilities.positionLock) &&
+    (!withPosition || !fields.positionLocked || capabilities.positionLock) &&
     (!fields.sizeLocked || capabilities.sizeLock)
   );
 }

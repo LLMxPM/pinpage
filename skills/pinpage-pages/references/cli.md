@@ -89,8 +89,8 @@ pinpage-cli --json window set $pageId --width 420 --height 480 --transparent tru
 | 命令 | 行为 |
 | --- | --- |
 | `window presets put <页面ID> --id compact --file ./compact.json` | 按稳定 ID 创建或更新，不应用到窗口；重试不会增加重复项。 |
-| `window presets save <页面ID> --id compact --name 精简` | 捕获当前窗口为模板，关闭页使用保存的几何；不会开启页面。 |
-| `window presets apply <页面ID> compact` | 应用外观与几何，保留内容、页面开关和 Web 存储，不重新导航。 |
+| `window presets save <页面ID> --id compact --name 精简 [--apply-position true\|false]` | 捕获当前窗口为模板，关闭页使用保存的几何；不会开启页面。省略 `--apply-position` 时默认为 `true`。 |
+| `window presets apply <页面ID> compact` | 应用外观与几何（`applyPosition: false` 时保留当前位置与位置锁），保留内容、页面开关和 Web 存储，不重新导航。 |
 | `window presets delete <页面ID> compact` | 删除模板，保留当前窗口；删除匹配项时清除标记。 |
 
 所有变更必须携带最新 `--expected-revision` 与当前 `--expected-instance`，执行后使用返回的新修订，或再次 inspect。ID 为 1～80 位 ASCII 字母、数字、短横线或下划线，每页最多 20 项；名称 1～40 字。`put` 文件最大 64 KiB，使用 UTF-8 JSON，内容为名称和完整窗口字段，不包含 ID：
@@ -109,11 +109,12 @@ pinpage-cli --json window set $pageId --width 420 --height 480 --transparent tru
   "height": 220,
   "fx": 1,
   "fy": 0,
-  "fullscreen": false
+  "fullscreen": false,
+  "applyPosition": false
 }
 ```
 
-宽高沿用窗口逻辑尺寸范围；`fx`、`fy` 是当前显示器工作区内 `0～1` 的相对位置，`fullscreen` 表示应用时按目标显示器整屏换算。跨平台包保留原始模板；应用不支持的能力时安全回退，结果的 `data.warnings` 返回 `platformFallback`，实际窗口不一定匹配原模板。
+宽高沿用窗口逻辑尺寸范围；`fx`、`fy` 是当前显示器工作区内 `0～1` 的相对位置，`fullscreen` 表示应用时按目标显示器整屏换算，`applyPosition` 缺省为 `true`（设 `false` 时应用只改外观与尺寸、保留位置与位置锁）。跨平台包保留原始模板；应用不支持的能力时安全回退，结果的 `data.warnings` 返回 `platformFallback`，实际窗口不一定匹配原模板。
 
 ```powershell
 # 功能：根据最新修订创建命名预设，再独立应用，保留稳定 ID。

@@ -19,6 +19,7 @@ fn standard_fields() -> PresetFields {
         fx: 0.5,
         fy: 0.5,
         fullscreen: false,
+        apply_position: true,
     }
 }
 
@@ -156,6 +157,7 @@ fn normalize_removes_conflicting_appearance() {
         fx: 2.,
         fy: -1.,
         fullscreen: false,
+        apply_position: true,
     };
     normalize(&mut desktop);
     assert!(!desktop.always_on_top);
@@ -195,6 +197,7 @@ fn custom_presets_keep_user_names() {
             fx: 0.,
             fy: 0.,
             fullscreen: false,
+            apply_position: true,
         },
     }];
     let views = normalized(&custom);
@@ -237,4 +240,90 @@ fn position_round_trip() {
         assert!((back_x - fx).abs() < 0.001);
         assert!((back_y - fy).abs() < 0.001);
     }
+}
+
+#[test]
+/// 旧配置缺省 applyPosition 时默认为 true；applyPosition 为 false 时省略比例也合法且归一化清位置锁。
+fn apply_position_defaults_and_normalizes_position_lock() {
+    let mut legacy = serde_json::to_value(standard_fields()).unwrap();
+    legacy.as_object_mut().unwrap().remove("applyPosition");
+    let decoded: PresetFields = serde_json::from_value(legacy).unwrap();
+    assert!(decoded.apply_position);
+
+    let minimal: PresetFields = serde_json::from_value(serde_json::json!({
+        "mode": "floating",
+        "alwaysOnTop": true,
+        "decorations": false,
+        "rounded": true,
+        "sizeLocked": false,
+        "positionLocked": true,
+        "width": 320,
+        "height": 220,
+        "applyPosition": false
+    }))
+    .unwrap();
+    assert!(!minimal.apply_position);
+    assert_eq!((minimal.fx, minimal.fy), (0.5, 0.5));
+    let mut normalized_fields = minimal.clone();
+    normalize(&mut normalized_fields);
+    assert!(!normalized_fields.position_locked);
+
+    let mut pin = plain_pin("p-keep-lock");
+    pin.position_locked = true;
+    initialize_fields(
+        &mut pin,
+        &mut normalized_fields,
+        crate::platform::capabilities(),
+    );
+    assert!(pin.position_locked, "不含位置预设不覆盖既有位置锁");
+    assert_eq!((pin.width, pin.height), (320., 220.));
+}
+
+#[test]
+/// 九宫格锚点与屏幕停靠计算正确更新坐标和边缘基准边，未知锚点返回错误。
+fn dock_anchors_and_placement_margins() {
+    use crate::models::Placement;
+    use crate::windows::screens::{Rect, Screen};
+    assert!(geometry::anchor_factors("invalid").is_none());
+    let screen = Screen {
+        id: "primary".into(),
+        name: "主屏".into(),
+        primary: true,
+        scale: 1.0,
+        work: Rect {
+            x: 100,
+            y: 50,
+            w: 1000,
+            h: 800,
+        },
+        bounds: Rect {
+            x: 100,
+            y: 0,
+            w: 1000,
+            h: 900,
+        },
+    };
+    let rect = Rect {
+        x: 200,
+        y: 200,
+        w: 200,
+        h: 100,
+    };
+    let mut placement = Placement {
+        monitor_id: "primary".into(),
+        from_right: false,
+        from_bottom: false,
+        margin_x: 30,
+        margin_y: 40,
+    };
+    let (fx, fy) = geometry::anchor_factors("bottomRight").unwrap();
+    let (x, y) = geometry::dock_rect(&screen, rect, fx, fy, Some(&mut placement));
+    assert_eq!((x, y), (900, 750));
+    assert!(placement.from_right && placement.from_bottom);
+    assert_eq!((placement.margin_x, placement.margin_y), (0, 0));
+
+    let (fx, fy) = geometry::anchor_factors("center").unwrap();
+    let (x, y) = geometry::dock_rect(&screen, rect, fx, fy, Some(&mut placement));
+    assert_eq!((x, y), (500, 400));
+    assert_eq!((placement.margin_x, placement.margin_y), (400, 350));
 }

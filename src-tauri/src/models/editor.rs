@@ -49,3 +49,11 @@ pub struct PresetInput {
     #[serde(flatten)]
     pub fields: PresetFields,
 }
+
+/// 窗口菜单签发的「页面设置」直达意图；可选要求自动展开命名输入框。
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingPinSettings {
+    pub id: String,
+    pub save_preset: bool,
+}

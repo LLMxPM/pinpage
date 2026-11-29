@@ -49,19 +49,24 @@ pub fn merge_window(previous: &PinConfig, input: &WindowPatch) -> Result<PinConf
         next.y = Some(value);
     }
     super::limits::check(next.width, next.height)?;
-    if next.mode != previous.mode
+    let layout_changed = next.mode != previous.mode
         || next.always_on_top != previous.always_on_top
         || next.decorations != previous.decorations
         || next.rounded != previous.rounded
         || next.transparent_background != previous.transparent_background
-        || next.position_locked != previous.position_locked
         || next.size_locked != previous.size_locked
         || next.width != previous.width
-        || next.height != previous.height
+        || next.height != previous.height;
+    let position_changed = next.position_locked != previous.position_locked
         || next.placement != previous.placement
         || next.x != previous.x
-        || next.y != previous.y
-    {
+        || next.y != previous.y;
+    let positionless_preset = previous.preset.as_deref().is_some_and(|id| {
+        previous.presets.iter().any(|preset| {
+            preset.id == id && !preset.fields.fullscreen && !preset.fields.apply_position
+        })
+    });
+    if layout_changed || (position_changed && !positionless_preset) {
         next.preset = None;
     }
     Ok(next)

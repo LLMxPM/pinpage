@@ -31,7 +31,8 @@
       "height": 640,
       "fx": 0.5,
       "fy": 0.5,
-      "fullscreen": false
+      "fullscreen": false,
+      "applyPosition": false
     },
     {
       "id": "compact",
@@ -47,7 +48,8 @@
       "height": 420,
       "fx": 0.5,
       "fy": 0.5,
-      "fullscreen": false
+      "fullscreen": false,
+      "applyPosition": false
     },
     {
       "id": "wide",
@@ -63,7 +65,8 @@
       "height": 440,
       "fx": 0.5,
       "fy": 0.5,
-      "fullscreen": false
+      "fullscreen": false,
+      "applyPosition": false
     }
   ]
 }

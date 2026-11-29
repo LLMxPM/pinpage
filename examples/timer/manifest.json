@@ -31,7 +31,8 @@
       "height": 360,
       "fx": 0.5,
       "fy": 0.5,
-      "fullscreen": false
+      "fullscreen": false,
+      "applyPosition": false
     },
     {
       "id": "compact",
@@ -47,7 +48,8 @@
       "height": 240,
       "fx": 0.5,
       "fy": 0.5,
-      "fullscreen": false
+      "fullscreen": false,
+      "applyPosition": false
     },
     {
       "id": "strip",
@@ -63,7 +65,8 @@
       "height": 150,
       "fx": 0.5,
       "fy": 0.5,
-      "fullscreen": false
+      "fullscreen": false,
+      "applyPosition": false
     }
   ]
 }

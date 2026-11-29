@@ -23,6 +23,9 @@ pub enum Presets {
         preset_id: String,
         #[arg(long)]
         name: String,
+        /// 是否包含当前位置；省略时沿用默认（包含位置）/ Whether to include position
+        #[arg(long, action = clap::ArgAction::Set)]
+        apply_position: Option<bool>,
     },
     /// 应用命名模板 / Apply a preset
     Apply {

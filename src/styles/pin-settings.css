@@ -303,12 +303,42 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+.preset-save-panel {
+  margin-top: 10px;
+}
 .preset-save-row {
   display: flex;
   gap: 8px;
-  margin-top: 10px;
 }
 .preset-save-row input {
   flex: 1;
   min-width: 0;
+}
+.preset-save-position {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.quick-dock-block {
+  margin-top: 14px;
+}
+.dock-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 300px;
+  margin-top: 6px;
+}
+.dock-grid button {
+  padding: 7px 4px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dock-grid button:hover:not(:disabled) {
+  border-color: #c7d1dc;
+  background: #f7f9fb;
+  color: var(--ink);
 }

@@ -7,6 +7,7 @@ import PinContentSettings from './PinContentSettings.vue';
 import PinWindowSettings from './PinWindowSettings.vue';
 import { text } from '../../i18n/messages';
 import type {
+  DockAnchor,
   PinConfig,
   PinContentInput,
   PlatformCapabilities,
@@ -22,9 +23,11 @@ const props = defineProps<{
   error: UiMessage | null;
   open: boolean;
   canUndo: boolean;
+  savePresetRequest?: number;
   applyWindow: (patch: WindowPatch) => Promise<PinConfig | null>;
   applyPreset: (id: string) => Promise<boolean>;
-  savePreset: (name: string, id?: string) => Promise<boolean>;
+  dock: (anchor: DockAnchor) => Promise<boolean>;
+  savePreset: (name: string, id?: string, applyPosition?: boolean) => Promise<boolean>;
   saveContent: (input: PinContentInput) => Promise<boolean | undefined>;
   undo: () => Promise<boolean>;
 }>();
@@ -50,6 +53,18 @@ const localPending = ref(false);
 const choosing = ref(false);
 const confirming = ref(false);
 const closeRequested = ref(false);
+
+// 从原生菜单点「另存为预设…」时自动切换到窗口页，避免留在内容页看不到命名框。
+watch(
+  () => props.savePresetRequest,
+  (request) => {
+    if ((request ?? 0) > 0) {
+      tab.value = 'window';
+      confirming.value = false;
+    }
+  },
+  { immediate: true },
+);
 
 // 点击“完成”触发数字失焦提交时，等待提交结束后继续关闭，不要求用户再点一次。
 watch(
@@ -115,8 +130,10 @@ function close() {
         :screens="screens"
         :capabilities="capabilities"
         :open="open"
+        :save-preset-request="savePresetRequest"
         :apply="applyWindow"
         :apply-preset="applyPreset"
+        :dock="dock"
         :save-preset="savePreset"
         @manage="emit('manage')"
         @dirty="windowDirty = $event"

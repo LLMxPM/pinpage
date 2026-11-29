@@ -36,7 +36,7 @@ pub fn apply(app: &AppHandle, previous: &PinConfig, id: &str) -> Result<(), AppM
         if preset.fields.fullscreen {
             next.placement.margin_x = 0;
             next.placement.margin_y = 0;
-        } else if !next.placement.monitor_id.is_empty() {
+        } else if preset.fields.apply_position && !next.placement.monitor_id.is_empty() {
             (next.placement.margin_x, next.placement.margin_y) =
                 super::screens::margins(&screen, &next.placement, rect);
         }
@@ -78,13 +78,20 @@ pub fn apply(app: &AppHandle, previous: &PinConfig, id: &str) -> Result<(), AppM
 
 /// 按实际外观和目标显示器几何匹配模板，允许系统像素取整；撤销也可恢复匹配状态。
 /// 只在页面自己的预设列表中匹配，不同页面可以保存同名或同参数模板。
+/// 不含位置的预设不校验位置坐标与位置锁，并把已选中项和更具体的含位置预设排在前面。
 pub fn matching_id(app: &AppHandle, pin: &PinConfig) -> Option<String> {
     let mut presets = normalized(&pin.presets);
-    presets.sort_by_key(|preset| pin.preset.as_deref() != Some(preset.id.as_str()));
+    presets.sort_by_key(|preset| {
+        (
+            pin.preset.as_deref() != Some(preset.id.as_str()),
+            !(preset.fields.fullscreen || preset.fields.apply_position),
+        )
+    });
     presets
         .into_iter()
         .find(|preset| {
             let fields = &preset.fields;
+            let with_position = fields.fullscreen || fields.apply_position;
             let floating = pin.mode == crate::models::WindowMode::Floating;
             let decorations = floating && fields.decorations;
             if fields.mode != pin.mode
@@ -92,7 +99,7 @@ pub fn matching_id(app: &AppHandle, pin: &PinConfig) -> Option<String> {
                 || decorations != pin.effective_decorations()
                 || fields.transparent_background != pin.transparent_background
                 || (!decorations && fields.rounded) != (!pin.effective_decorations() && pin.rounded)
-                || fields.position_locked != pin.position_locked
+                || (with_position && fields.position_locked != pin.position_locked)
                 || fields.size_locked != pin.size_locked
             {
                 return false;
@@ -100,12 +107,13 @@ pub fn matching_id(app: &AppHandle, pin: &PinConfig) -> Option<String> {
             target_geometry(app, pin, fields).is_some_and(|(width, height, rect, _)| {
                 (width - pin.width).abs() <= 1.
                     && (height - pin.height).abs() <= 1.
-                    && pin
-                        .x
-                        .is_some_and(|actual| (actual as i64 - rect.x as i64).abs() <= 1)
-                    && pin
-                        .y
-                        .is_some_and(|actual| (actual as i64 - rect.y as i64).abs() <= 1)
+                    && (!with_position
+                        || (pin
+                            .x
+                            .is_some_and(|actual| (actual as i64 - rect.x as i64).abs() <= 1)
+                            && pin
+                                .y
+                                .is_some_and(|actual| (actual as i64 - rect.y as i64).abs() <= 1)))
             })
         })
         .map(|preset| preset.id)
@@ -114,6 +122,7 @@ pub fn matching_id(app: &AppHandle, pin: &PinConfig) -> Option<String> {
 mod geometry;
 mod storage;
 pub mod validation;
+pub use geometry::dock;
 use geometry::target_geometry;
 pub use storage::{capture, delete, put, save, snapshot_fields, write};
 
@@ -133,13 +142,16 @@ fn normalized(custom: &[WindowPreset]) -> Vec<WindowPreset> {
         .collect()
 }
 
-/// 归一化外观组合：桌面模式不置顶，有系统边框时圆角不生效，尺寸与比例限制在合法范围。
+/// 归一化外观组合：桌面模式不置顶，有系统边框时圆角不生效，不含位置时位置锁清零，尺寸与比例限制在合法范围。
 pub fn normalize(fields: &mut PresetFields) {
     if fields.mode == WindowMode::Desktop {
         fields.always_on_top = false;
     }
     if fields.mode == WindowMode::Floating && fields.decorations {
         fields.rounded = false;
+    }
+    if !fields.apply_position && !fields.fullscreen {
+        fields.position_locked = false;
     }
     let (width, height) = crate::windows::limits::clamp_size(fields.width, fields.height);
     fields.width = width;
@@ -164,18 +176,22 @@ pub fn initialize(app: &AppHandle, pin: &mut PinConfig, mut fields: crate::model
 }
 
 /// 把已校验包内布局合并为初始状态；不支持的能力安全回退，没有手势时保留系统边框。
+/// 不包含位置的预设保留页面原有的 `position_locked`，不覆盖用户位置锁习惯。
 fn initialize_fields(
     pin: &mut PinConfig,
     fields: &mut crate::models::PresetFields,
     capabilities: crate::models::PlatformCapabilities,
 ) {
     normalize(fields);
+    let with_position = fields.apply_position || fields.fullscreen;
     pin.mode = fields.mode;
     pin.always_on_top = fields.always_on_top;
     pin.decorations = fields.decorations;
     pin.rounded = fields.rounded;
     pin.transparent_background = fields.transparent_background;
-    pin.position_locked = fields.position_locked;
+    if with_position {
+        pin.position_locked = fields.position_locked;
+    }
     pin.size_locked = fields.size_locked;
     pin.width = fields.width;
     pin.height = fields.height;
@@ -188,7 +204,9 @@ fn initialize_fields(
     fields.decorations = pin.decorations;
     fields.rounded = pin.rounded;
     fields.transparent_background = pin.transparent_background;
-    fields.position_locked = pin.position_locked;
+    if with_position {
+        fields.position_locked = pin.position_locked;
+    }
     fields.size_locked = pin.size_locked;
 }
 

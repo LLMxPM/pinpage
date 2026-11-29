@@ -20,6 +20,19 @@
     "titleSuffix": "{title} · PinPage",
     "menu": {
       "settings": "Page settings…",
+      "savePreset": "Save as preset…",
+      "dock": "Dock position",
+      "anchors": {
+        "topLeft": "Top left",
+        "top": "Top center",
+        "topRight": "Top right",
+        "left": "Middle left",
+        "center": "Center",
+        "right": "Middle right",
+        "bottomLeft": "Bottom left",
+        "bottom": "Bottom center",
+        "bottomRight": "Bottom right"
+      },
       "custom": "Custom",
       "noPresets": "No presets yet; save one in page settings",
       "hide": "Hide page"

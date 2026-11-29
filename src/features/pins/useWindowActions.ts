@@ -7,6 +7,7 @@ import { presetLabel } from './presets';
 import { windowValues } from './usePinSettingsForm';
 import { isAppMessage } from '../../types/messages';
 import type {
+  DockAnchor,
   PinConfig,
   PresetInput,
   Snapshot,
@@ -93,10 +94,19 @@ export function useWindowActions(
     return applied;
   }
 
+  /// 快捷停靠：仅移动窗口到九宫格位置，不改变宽高和外观；成功后清理单字段撤销快照。
+  async function dockPin(id: string, anchor: DockAnchor) {
+    const docked = await run(async () => {
+      await desktop.pinAction(id, `dock:${anchor}`);
+    }, `${id}:dock:${anchor}`);
+    if (docked && undoState.value?.id === id) undoState.value = null;
+    return docked;
+  }
+
   /// 另存或覆盖已生效的窗口配置，等待成功后才反馈。
-  async function savePreset(id: string, name: string, presetId?: string) {
+  async function savePreset(id: string, name: string, presetId?: string, applyPosition?: boolean) {
     const saved = await run(async () => {
-      await desktop.savePreset(id, name, presetId);
+      await desktop.savePreset(id, name, presetId, applyPosition);
     }, `${id}:preset:save`);
     if (saved)
       notify(message(presetId ? 'ui.toast.presetUpdated' : 'ui.toast.presetSaved', { name }));
@@ -127,5 +137,14 @@ export function useWindowActions(
     return removed;
   }
 
-  return { applyWindow, applyPreset, savePreset, writePreset, deletePreset, undoWindow, undoState };
+  return {
+    applyWindow,
+    applyPreset,
+    dockPin,
+    savePreset,
+    writePreset,
+    deletePreset,
+    undoWindow,
+    undoState,
+  };
 }

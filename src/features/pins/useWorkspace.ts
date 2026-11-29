@@ -49,6 +49,8 @@ export function useWorkspace() {
   const toast = ref<UiMessage | null>(null);
   const settingsOpen = ref(false);
   const editingPinId = ref<string | null>(null);
+  /// 每次从原生菜单点「另存为预设…」时递增，驱动已打开弹窗也自动展开并聚焦命名输入框。
+  const savePresetRequest = ref(0);
   let revision = 0;
   let disposed = false;
   let unlisten: (() => void) | undefined;
@@ -181,13 +183,14 @@ export function useWorkspace() {
     });
   }
 
-  /// 取走原生菜单的「页面设置」意图并打开对应弹窗；事件与挂载两路共用，取走即清空不会重复打开。
+  /// 取走原生菜单的「页面设置」或「另存为预设…」意图并打开对应弹窗；取走即清空不会重复打开。
   async function consumePendingPinSettings() {
     try {
-      const id = await desktop.takePendingPinSettings();
-      if (id && !disposed) {
+      const pendingIntent = await desktop.takePendingPinSettings();
+      if (pendingIntent && !disposed) {
         error.value = null;
-        editingPinId.value = id;
+        editingPinId.value = pendingIntent.id;
+        if (pendingIntent.savePreset) savePresetRequest.value += 1;
       }
     } catch {
       // 意图取走失败不阻塞管理界面，用户仍可从卡片进入页面设置。
@@ -236,6 +239,7 @@ export function useWorkspace() {
     notices: computed<UiMessage[]>(() => snapshot.value.notices.map(fromAppMessage)),
     settingsOpen,
     editingPinId,
+    savePresetRequest,
     editingPin: computed(() =>
       snapshot.value.settings.pins.find((pin) => pin.id === editingPinId.value),
     ),

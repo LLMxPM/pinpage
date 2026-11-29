@@ -20,6 +20,19 @@
     "titleSuffix": "{title} · PinPage",
     "menu": {
       "settings": "页面设置…",
+      "savePreset": "另存为预设…",
+      "dock": "停靠位置",
+      "anchors": {
+        "topLeft": "左上",
+        "top": "上中",
+        "topRight": "右上",
+        "left": "左中",
+        "center": "居中",
+        "right": "右中",
+        "bottomLeft": "左下",
+        "bottom": "下中",
+        "bottomRight": "右下"
+      },
       "custom": "自定义",
       "noPresets": "暂无预设，可在页面设置中保存",
       "hide": "隐藏页面"

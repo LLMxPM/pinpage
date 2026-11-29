@@ -161,6 +161,7 @@
       "failed": "Could not apply. Your input is kept."
     },
     "geometry": "Size & position",
+    "quickDock": "Quick dock",
     "footerWindow": "Changes apply and save instantly",
     "actualGeometry": "Actual: {width} × {height} · X {x} / Y {y}",
     "unappliedGeometry": "Not applied · Actual: {width} × {height} · X {x} / Y {y}",
@@ -288,6 +289,10 @@
     "discard": "Discard changes",
     "empty": "This page has no presets yet. Save its current look and position as a preset.",
     "fullscreen": "Fill the target display",
+    "includePosition": "Include position",
+    "saveIncludePosition": "Also save position",
+    "withPosition": "Includes position",
+    "keepPosition": "Keep position",
     "relativePosition": "Relative position",
     "horizontalPercent": "Horizontal position (%)",
     "verticalPercent": "Vertical position (%)",

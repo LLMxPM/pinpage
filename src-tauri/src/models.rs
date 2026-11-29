@@ -6,7 +6,7 @@ use std::collections::HashMap;
 mod editor;
 mod folder;
 mod workspace;
-pub use editor::{PinContentInput, PresetInput, WindowChange, WindowPatch};
+pub use editor::{PendingPinSettings, PinContentInput, PresetInput, WindowChange, WindowPatch};
 pub use folder::FolderRoot;
 pub use workspace::{GestureModifier, Settings, SettingsInput, WorkspaceSettings, SCHEMA_VERSION};
 
@@ -154,6 +154,14 @@ where
 ///
 /// 位置使用目标显示器工作区内的归一化比例 `fx`/`fy`，0 表示贴左或贴上、
 /// 1 表示贴右或贴下，避免绝对坐标在换屏或改 DPI 后失效。
+fn default_center() -> f64 {
+    0.5
+}
+
+fn default_apply_position() -> bool {
+    true
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PresetFields {
@@ -163,15 +171,21 @@ pub struct PresetFields {
     pub rounded: bool,
     #[serde(default)]
     pub transparent_background: bool,
+    #[serde(default)]
     pub position_locked: bool,
     pub size_locked: bool,
     pub width: f64,
     pub height: f64,
+    #[serde(default = "default_center")]
     pub fx: f64,
+    #[serde(default = "default_center")]
     pub fy: f64,
     /// 全屏项在应用时按目标显示器整屏尺寸换算；普通预设沿用表中的宽高。
     #[serde(default)]
     pub fullscreen: bool,
+    /// 是否在应用该预设时同时设置位置与位置锁；缺省为 true 以兼容旧配置与旧页面包。
+    #[serde(default = "default_apply_position")]
+    pub apply_position: bool,
 }
 
 /// 用户自定义预设，随所属页面持久化；不再附带只读内置项。

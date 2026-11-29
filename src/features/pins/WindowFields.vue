@@ -5,9 +5,16 @@ import { useI18n } from 'vue-i18n';
 import AppSelect from '../../components/AppSelect.vue';
 import EdgePositionFields from './EdgePositionFields.vue';
 import HintTip from '../../components/HintTip.vue';
+import PinDockGrid from './PinDockGrid.vue';
 import { MAX_HEIGHT, MAX_WIDTH, MIN_HEIGHT, MIN_WIDTH } from './geometryLimits';
 import { dragHintKey, hasLimitedWindowFeatures } from './platform';
-import type { PlatformCapabilities, WindowValues, Placement, ScreenInfo } from '../../types';
+import type {
+  DockAnchor,
+  PlatformCapabilities,
+  WindowValues,
+  Placement,
+  ScreenInfo,
+} from '../../types';
 
 /// 预设编辑没有绝对坐标，只有页面设置传入 position，用于合并“尺寸与位置”分组。
 interface PositionValues extends Placement {
@@ -24,7 +31,10 @@ const props = defineProps<{
   fullscreen?: boolean;
   disabled?: boolean;
 }>();
-const emit = defineEmits<{ commit: [key: keyof WindowValues | (keyof WindowValues)[]] }>();
+const emit = defineEmits<{
+  commit: [key: keyof WindowValues | (keyof WindowValues)[]];
+  dock: [anchor: DockAnchor];
+}>();
 const { t } = useI18n();
 const dragHint = computed(() => t(dragHintKey(props.capabilities)));
 const limited = computed(() => hasLimitedWindowFeatures(props.capabilities));
@@ -275,6 +285,10 @@ function blurField(event: Event) {
               @keydown.enter.prevent="blurField"
           /></label>
         </template>
+      </div>
+      <div v-if="position" class="quick-dock-block">
+        <span class="field-label">{{ t('ui.pinSettings.quickDock') }}</span>
+        <PinDockGrid :disabled="disabled" @dock="emit('dock', $event)" />
       </div>
     </div>
   </fieldset>

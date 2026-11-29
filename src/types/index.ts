@@ -113,6 +113,24 @@ export interface PresetInput extends PresetFields {
   name: string;
 }
 
+/// 九宫格快速停靠锚点，与 Rust `dock:<anchor>` 动作一一对应。
+export type DockAnchor =
+  | 'topLeft'
+  | 'top'
+  | 'topRight'
+  | 'left'
+  | 'center'
+  | 'right'
+  | 'bottomLeft'
+  | 'bottom'
+  | 'bottomRight';
+
+/// 原生菜单签发的页面设置直达意图；`savePreset` 为真时自动展开预设命名输入。
+export interface PendingPinSettings {
+  id: string;
+  savePreset: boolean;
+}
+
 /// 预设包含的外观与几何字段，与 Rust `PresetFields` 一致。
 export interface PresetFields {
   mode: 'floating' | 'desktop';
@@ -129,6 +147,8 @@ export interface PresetFields {
   fy: number;
   /// 全屏项在应用时按目标显示器整屏尺寸换算，忽略 width/height。
   fullscreen: boolean;
+  /// 是否在应用该预设时同步设置位置与位置锁；为 false 时保留原窗口位置。
+  applyPosition: boolean;
 }
 
 /// 窗口预设；均为用户自定义项，名称直接使用用户输入。

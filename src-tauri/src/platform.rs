@@ -92,11 +92,13 @@ fn supports_pin(capabilities: PlatformCapabilities, pin: &PinConfig) -> bool {
 }
 
 /// 预设是否能在当前平台完整应用，避免通过菜单或 IPC 绕过前端裁剪。
+/// 不含位置的预设不应用位置锁，因此仅在应用位置时校验 `position_lock`。
 fn supports_preset(capabilities: PlatformCapabilities, fields: &PresetFields) -> bool {
+    let with_position = fields.apply_position || fields.fullscreen;
     (fields.mode == WindowMode::Floating || capabilities.desktop_mode)
         && (!fields.rounded || capabilities.rounded)
         && (!fields.transparent_background || capabilities.transparent_background)
-        && (!fields.position_locked || capabilities.position_lock)
+        && (!with_position || !fields.position_locked || capabilities.position_lock)
         && (!fields.size_locked || capabilities.size_lock)
 }
 

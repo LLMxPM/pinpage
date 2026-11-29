@@ -20,6 +20,7 @@ fn standard_fields() -> PresetFields {
         fx: 0.5,
         fy: 0.5,
         fullscreen: false,
+        apply_position: true,
     }
 }
 

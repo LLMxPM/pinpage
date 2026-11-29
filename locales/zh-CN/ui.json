@@ -161,6 +161,7 @@
       "failed": "应用失败，输入已保留"
     },
     "geometry": "尺寸与位置",
+    "quickDock": "快速停靠",
     "footerWindow": "更改即时生效并自动保存",
     "actualGeometry": "实际：{width} × {height} · X {x} / Y {y}",
     "unappliedGeometry": "未生效 · 实际：{width} × {height} · X {x} / Y {y}",
@@ -288,6 +289,10 @@
     "discard": "放弃修改",
     "empty": "此页面还没有预设。可以把当前外观与位置存为预设。",
     "fullscreen": "铺满目标显示器",
+    "includePosition": "包含位置",
+    "saveIncludePosition": "同时保存位置",
+    "withPosition": "含位置",
+    "keepPosition": "保持位置",
     "relativePosition": "相对位置",
     "horizontalPercent": "横向位置（%）",
     "verticalPercent": "纵向位置（%）",

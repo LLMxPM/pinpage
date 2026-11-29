@@ -14,6 +14,7 @@ struct Change {
     expected_revision: u64,
     input: Option<Value>,
     name: Option<String>,
+    apply_position: Option<bool>,
 }
 
 /// 返回所属页面的完整模板列表；匹配标记只是当前状态，不代表以后窗口仍会匹配。
@@ -42,6 +43,7 @@ fn input(value: Value) -> Result<PresetInput, Failure> {
         "fx",
         "fy",
         "fullscreen",
+        "applyPosition",
     ];
     if value
         .as_object()
@@ -89,7 +91,8 @@ pub fn mutate(
             let name = change
                 .name
                 .ok_or_else(|| Failure::new("invalidArgument", "缺少预设名称"))?;
-            presets::capture(app, &pin, &name, &change.preset_id).map_err(native)?;
+            presets::capture(app, &pin, &name, &change.preset_id, change.apply_position)
+                .map_err(native)?;
         }
         "window.presets.delete" if change.name.is_none() && change.input.is_none() => {
             presets::delete(app, &change.id, &change.preset_id).map_err(native)?;

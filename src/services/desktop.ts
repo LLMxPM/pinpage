@@ -6,6 +6,7 @@ import type {
   ExampleId,
   ExportResult,
   ImportPreview,
+  PendingPinSettings,
   PinSettingsInput,
   PinContentInput,
   WindowPatch,
@@ -63,9 +64,19 @@ export function updatePin(id: string, input: PinSettingsInput): Promise<void> {
   return invoke('update_pin', { id, input });
 }
 
-/// 把页面当前外观与位置存为自定义预设，返回新预设 ID。
-export function savePreset(id: string, name: string, presetId?: string): Promise<string> {
-  return invoke('save_preset', { id, name, presetId: presetId ?? null });
+/// 把页面当前外观与几何存为自定义预设，返回新预设 ID；`applyPosition` 决定是否保存位置。
+export function savePreset(
+  id: string,
+  name: string,
+  presetId?: string,
+  applyPosition?: boolean,
+): Promise<string> {
+  return invoke('save_preset', {
+    id,
+    name,
+    presetId: presetId ?? null,
+    applyPosition: applyPosition ?? null,
+  });
 }
 
 /// 局部应用窗口设置，返回原生层确认的最终状态。
@@ -108,7 +119,7 @@ export function onPinsChanged(callback: () => void) {
 }
 
 /// 取走原生窗口菜单签发的「页面设置」意图，无意图时返回 null。
-export function takePendingPinSettings(): Promise<string | null> {
+export function takePendingPinSettings(): Promise<PendingPinSettings | null> {
   return invoke('take_pending_pin_settings');
 }
 

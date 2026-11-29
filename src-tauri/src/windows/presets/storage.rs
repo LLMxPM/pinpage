@@ -155,8 +155,10 @@ pub fn capture(
     pin: &PinConfig,
     name: &str,
     id: &str,
+    apply_position: Option<bool>,
 ) -> Result<String, AppMessage> {
-    let fields = snapshot_fields(app, pin)?;
+    let mut fields = snapshot_fields_with(app, pin, apply_position.unwrap_or(true))?;
+    super::normalize(&mut fields);
     transaction(app, &pin.id, |saved| {
         let id = put_pin(
             saved,
@@ -172,13 +174,20 @@ pub fn capture(
 }
 
 /// 把已生效窗口状态另存或覆盖页面自己的模板，成功后标记当前窗口匹配该模板。
+/// 新建默认不绑定位置；覆盖时未显式指定则沿用原模板的位置设置。
 pub fn save(
     app: &AppHandle,
     pin: &PinConfig,
     name: &str,
     id: Option<&str>,
+    apply_position: Option<bool>,
 ) -> Result<String, AppMessage> {
-    let fields = snapshot_fields(app, pin)?;
+    let with_position = apply_position.unwrap_or_else(|| {
+        id.and_then(|target| super::find(pin, target))
+            .is_some_and(|preset| preset.fields.apply_position)
+    });
+    let mut fields = snapshot_fields_with(app, pin, with_position)?;
+    super::normalize(&mut fields);
     let pin_id = pin.id.clone();
     transaction(app, &pin_id, |saved| {
         let id = write_pin(
@@ -199,8 +208,17 @@ pub fn delete(app: &AppHandle, pin_id: &str, id: &str) -> Result<(), AppMessage>
     transaction(app, pin_id, |pin| delete_pin(pin, id))
 }
 
-/// 读取页面当前状态并折算为归一化位置；页面关闭时按保存的几何与缩放估算。
+/// 读取页面当前状态并折算为归一化位置（默认含位置，供页面包导出默认布局复用）。
 pub fn snapshot_fields(app: &AppHandle, pin: &PinConfig) -> Result<PresetFields, AppMessage> {
+    snapshot_fields_with(app, pin, true)
+}
+
+/// 读取页面当前状态并折算为归一化位置；页面关闭时按保存的几何与缩放估算。
+pub(super) fn snapshot_fields_with(
+    app: &AppHandle,
+    pin: &PinConfig,
+    apply_position: bool,
+) -> Result<PresetFields, AppMessage> {
     let scale = if pin.scale > 0.1 { pin.scale } else { 1. };
     let (x, y, width, height, logical_width, logical_height) = match app.get_webview_window(&pin.id)
     {
@@ -263,5 +281,6 @@ pub fn snapshot_fields(app: &AppHandle, pin: &PinConfig) -> Result<PresetFields,
             .as_deref()
             .and_then(|id| super::find(pin, id))
             .is_some_and(|preset| preset.fields.fullscreen),
+        apply_position,
     })
 }

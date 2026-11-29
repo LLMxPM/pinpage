@@ -3,6 +3,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppIcon from '../../components/AppIcon.vue';
+import PinDockGrid from './PinDockGrid.vue';
 import { supportedPresets } from './platform';
 import { presetLabel } from './presets';
 import type { PinConfig, PinRuntime, PlatformCapabilities } from '../../types';
@@ -116,6 +117,9 @@ onUnmounted(() => {
       >
         <AppIcon name="download" :size="16" />{{ t('ui.card.actionExport') }}
       </button>
+      <div class="menu-divider" />
+      <p class="menu-label">{{ t('ui.pinSettings.quickDock') }}</p>
+      <PinDockGrid compact :disabled="busy" @dock="pick(`dock:${$event}`)" />
       <div class="menu-divider" />
       <p class="menu-label">{{ t('ui.pinSettings.presets') }}</p>
       <button
