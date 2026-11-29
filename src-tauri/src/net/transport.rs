@@ -1,4 +1,4 @@
-// 功能：在每跳授权及固定 DNS 结果的约束下执行有界 HTTPS 传输。
+// 功能：逐跳校验授权，通过系统代理或受控直连执行有界网络请求。
 use super::policy::{self, error};
 use crate::errors::AppMessage;
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -61,6 +61,9 @@ fn redirect(
             .map_err(|_| error("netRedirectBlocked"))?,
     )?;
     if next.origin() != url.origin() {
+        if policy::lan_socket(url).is_some() || policy::lan_socket(&next).is_some() {
+            return Err(error("netRedirectBlocked"));
+        }
         headers.clear();
     }
     Ok(next)
@@ -75,36 +78,59 @@ fn append(bytes: &mut Vec<u8>, chunk: &[u8]) -> Result<(), AppMessage> {
     Ok(())
 }
 
-/// 每跳新建客户端，连接池、DNS 覆盖和凭据均不会跨跳复用。
-fn pinned_client(host: &str, ips: &[SocketAddr]) -> reqwest::ClientBuilder {
-    // 每跳独立连接池：无跨域复用、代理、Cookie 或自动重试。TLS 使用原始域名。
-    Client::builder()
+/// 每一跳只使用一种经校验的路由；私有服务直接使用字面 IP 构成的 URL。
+enum Route {
+    Direct(Vec<SocketAddr>),
+    Proxy(Url),
+}
+
+/// 每跳新建连接池。只有被选中的系统代理才会收到已授权的公网域名。
+fn client_for(url: &Url, route: &Route) -> Result<reqwest::ClientBuilder, AppMessage> {
+    let builder = Client::builder()
         .no_proxy()
-        .https_only(true)
+        .https_only(policy::lan_socket(url).is_none())
         .http1_only()
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
         .no_gzip()
         .no_brotli()
         .no_zstd()
-        .no_deflate()
-        .resolve_to_addrs(host, ips)
+        .no_deflate();
+    match route {
+        Route::Direct(ips) => Ok(builder.resolve_to_addrs(url.host_str().unwrap(), ips)),
+        Route::Proxy(proxy) => Ok(builder.proxy(
+            reqwest::Proxy::https(proxy.clone()).map_err(|_| error("netProxyUnavailable"))?,
+        )),
+    }
 }
 
 /// 将系统解析与实际传输集中，测试可控制 DNS 答案和上游响应。
 trait Network {
+    async fn proxy(&self, url: &Url) -> Result<Option<Url>, AppMessage>;
     async fn resolve(&self, host: &str) -> Result<Vec<SocketAddr>, AppMessage>;
     async fn send(
         &self,
         url: &Url,
-        ips: &[SocketAddr],
+        route: &Route,
         method: &Method,
         headers: &header::HeaderMap,
         body: Option<&str>,
     ) -> Result<reqwest::Response, AppMessage>;
 }
-struct Direct;
-impl Network for Direct {
+struct SystemNetwork {
+    follow_proxy: bool,
+}
+impl Network for SystemNetwork {
+    /// 仅公网请求会查询系统代理；其他平台及手动关闭时使用受控直连。
+    async fn proxy(&self, url: &Url) -> Result<Option<Url>, AppMessage> {
+        #[cfg(windows)]
+        if self.follow_proxy {
+            return crate::platform::network_proxy::for_url(url).await;
+        }
+        #[cfg(not(windows))]
+        let _ = (self.follow_proxy, url);
+        Ok(None)
+    }
     /// 返回完整结果，随后统一拒绝含有非公网地址的候选集。
     async fn resolve(&self, host: &str) -> Result<Vec<SocketAddr>, AppMessage> {
         Ok(tokio::net::lookup_host((host, 443))
@@ -112,18 +138,16 @@ impl Network for Direct {
             .map_err(|_| error("netRequestFailed"))?
             .collect())
     }
-    /// 将 TLS 主机名与固定目标 IP 交给同一个客户端，禁止重新解析。
+    /// 使用本跳选定的路由发出请求，保留原 URL 的 TLS 身份与 Host。
     async fn send(
         &self,
         url: &Url,
-        ips: &[SocketAddr],
+        route: &Route,
         method: &Method,
         headers: &header::HeaderMap,
         body: Option<&str>,
     ) -> Result<reqwest::Response, AppMessage> {
-        let client = pinned_client(url.host_str().unwrap(), ips)
-            .build()
-            .map_err(failed)?;
+        let client = client_for(url, route)?.build().map_err(failed)?;
         let mut req = client
             .request(method.clone(), url.clone())
             .headers(headers.clone())
@@ -135,12 +159,13 @@ impl Network for Direct {
     }
 }
 
-/// 宿主 IPC 唯一传输入口，始终使用直接连接。
+/// 宿主 IPC 唯一传输入口；代理偏好只由受信任工作台控制。
 pub async fn fetch(
     request: Request,
+    follow_proxy: bool,
     authorize: impl FnMut(&str) -> Result<(), AppMessage>,
 ) -> Result<Response, AppMessage> {
-    execute(&Direct, request, authorize).await
+    execute(&SystemNetwork { follow_proxy }, request, authorize).await
 }
 
 /// 执行单次请求；DNS 后、读取数据后再复核当前授权与文档代次。
@@ -171,12 +196,26 @@ async fn execute(
     }
     let mut headers = policy::headers(request.headers)?;
     for hop in 0..=5 {
-        let host = url.host_str().unwrap();
-        authorize(host)?;
-        let ips = policy::checked_addrs(network.resolve(host).await?.into_iter())?;
-        authorize(host)?;
+        let scope = policy::scope(&url);
+        authorize(&scope)?;
+        let route = if let Some(addr) = policy::lan_socket(&url) {
+            Route::Direct(vec![addr])
+        } else if let Some(proxy) = network.proxy(&url).await? {
+            Route::Proxy(proxy)
+        } else {
+            Route::Direct(policy::checked_addrs(
+                network.resolve(&scope).await?.into_iter(),
+            )?)
+        };
+        authorize(&scope)?;
         let mut res = network
-            .send(&url, &ips, &method, &headers, request.body_text.as_deref())
+            .send(
+                &url,
+                &route,
+                &method,
+                &headers,
+                request.body_text.as_deref(),
+            )
             .await?;
         let status = res.status().as_u16();
         if matches!(status, 301 | 302 | 303 | 307 | 308) {
@@ -210,7 +249,7 @@ async fn execute(
         while let Some(chunk) = res.chunk().await.map_err(failed)? {
             append(&mut bytes, &chunk)?;
         }
-        authorize(host)?;
+        authorize(&scope)?;
         let (body_text, body_base64) = if binary {
             (None, Some(STANDARD.encode(bytes)))
         } else {

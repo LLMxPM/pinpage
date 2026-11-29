@@ -28,6 +28,7 @@ fn full_pin() -> PinConfig {
 fn limited() -> PlatformCapabilities {
     PlatformCapabilities {
         desktop_mode: false,
+        system_proxy: false,
         rounded: false,
         transparent_background: false,
         position_lock: false,
@@ -41,6 +42,7 @@ fn limited() -> PlatformCapabilities {
 fn full() -> PlatformCapabilities {
     PlatformCapabilities {
         desktop_mode: true,
+        system_proxy: true,
         rounded: true,
         transparent_background: true,
         position_lock: true,

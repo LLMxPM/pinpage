@@ -239,6 +239,7 @@ pub enum PlatformDragModifier {
 #[serde(rename_all = "camelCase")]
 pub struct PlatformCapabilities {
     pub desktop_mode: bool,
+    pub system_proxy: bool,
     pub rounded: bool,
     pub transparent_background: bool,
     pub position_lock: bool,

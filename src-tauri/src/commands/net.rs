@@ -56,7 +56,7 @@ async fn request(
     document: Option<String>,
     raw: String,
 ) -> Result<Option<Grant>, AppMessage> {
-    let pattern = policy::pattern(&raw)?;
+    let pattern = policy::grant_scope(&raw)?;
     let state = app.state::<AppState>();
     let lease = state.net.acquire(&id, true)?;
     let (pin, commit) = {
@@ -75,7 +75,12 @@ async fn request(
         ("name".into(), pin.name.clone()),
         ("host".into(), pattern.clone()),
     ]);
-    let mut prompt = i18n::text(locale, "picker.netConfirm", &args);
+    let message = if pattern.contains("://") {
+        "picker.netLanConfirm"
+    } else {
+        "picker.netConfirm"
+    };
+    let mut prompt = i18n::text(locale, message, &args);
     if !pin.folder_roots.is_empty() {
         prompt.push_str("\n\n");
         prompt.push_str(&i18n::text(
@@ -220,15 +225,16 @@ pub async fn net_fetch(
     let mut lease = state.net.acquire(&id, false)?;
     let request = serde_json::from_value(request.unwrap_or_default())
         .map_err(|_| error("netInvalidRequest"))?;
-    let authorize = |host: &str| {
+    let follow_proxy = state.settings.lock().unwrap().follow_system_proxy;
+    let authorize = |scope: &str| {
         let _op = state.operation.lock().unwrap();
         automation::folder_document(&app, &id, Some(&doc))?;
-        net::authorize(&current(&state, &id)?.0.net_grants, host)
+        net::authorize(&current(&state, &id)?.0.net_grants, scope)
     };
     lease
         .run(
             Duration::from_secs(15),
-            transport::fetch(request, authorize),
+            transport::fetch(request, follow_proxy, authorize),
         )
         .await
 }

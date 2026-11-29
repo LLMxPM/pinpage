@@ -143,6 +143,7 @@ export type PlatformDragModifier = 'alt' | 'option';
 /// 当前构建实际支持的窗口能力，与 Rust `PlatformCapabilities` 一致。
 export interface PlatformCapabilities {
   desktopMode: boolean;
+  systemProxy: boolean;
   rounded: boolean;
   transparentBackground: boolean;
   positionLock: boolean;
@@ -166,6 +167,7 @@ export interface SettingsInput {
   locale: LocalePreference;
   gestureModifier: GestureModifier;
   restoreSession: boolean;
+  followSystemProxy: boolean;
 }
 
 export interface Settings extends SettingsInput {

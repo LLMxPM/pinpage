@@ -19,7 +19,7 @@ pub struct Grant {
     pub host_pattern: String,
 }
 
-/// 移除路径、Cookie 和正文等敏感信息，工作台只需域名与不透明 ID。
+/// 移除路径、Cookie 和正文等敏感信息，工作台只需授权范围与不透明 ID。
 #[derive(Serialize)]
 pub struct Grants {
     pub grants: Vec<Grant>,
@@ -35,13 +35,13 @@ pub fn bundled(pin: &PinConfig) -> Result<(), AppMessage> {
 }
 
 /// 对缺少授权和已授权其他域名分别返回稳定的错误。
-pub fn authorize(grants: &[Grant], host: &str) -> Result<(), AppMessage> {
+pub fn authorize(grants: &[Grant], scope: &str) -> Result<(), AppMessage> {
     if grants.is_empty() {
         return Err(error("netNoGrant"));
     }
     if grants
         .iter()
-        .any(|g| policy::matches(&g.host_pattern, host))
+        .any(|g| policy::matches(&g.host_pattern, scope))
     {
         Ok(())
     } else {

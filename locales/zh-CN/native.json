@@ -34,9 +34,10 @@
     "filterPackage": "PinPage 页面包",
     "folderLabel": "网页目录",
     "packageLabel": "页面包",
-    "netHasFolder": "此页当前已有文件夹读取权限。",
+    "netHasFolder": "此页还可以将已授权目录中的文件名和相对路径发送给该服务。",
+    "netLanConfirm": "允许页面「{name}」通过 PinPage 访问以下局域网服务？\n\n{host}\n\n此页可以读取该服务的响应并提交请求。HTTP 使用明文传输。",
     "netConfirm": "允许此页通过 PinPage 向以下范围发送 HTTPS 请求？\n\n{host}\n\n前缀 *. 包含所有子域。若同时授予目录权限，此页可向这些域名发送文件名、相对路径等信息。\n\n页面：{name}",
-    "folderRisk": "此页可读取目录中的文件名、相对路径等信息，并通过浏览器 HTTPS 发送数据。若已有宿主网络授权，也可发送到下列域名。继续选择文件夹？",
+    "folderRisk": "此页可读取目录中的文件名、相对路径等信息，并通过浏览器 HTTPS 发送数据。若已有宿主网络授权，也可发送到下列已授权域名或局域网服务。继续选择文件夹？",
     "folderAccessTitle": "选择要授权给此页面的文件夹"
   },
   "names": {
@@ -104,6 +105,7 @@
     "netNoGrant": "本页没有有效的网络授权",
     "netHostBlocked": "目标域名超出授权范围",
     "netSsrfBlocked": "目标不符合公网地址策略",
+    "netProxyUnavailable": "Windows 系统代理不可用或代理类型不受支持",
     "netInvalidRequest": "域名或请求参数无效",
     "netRedirectBlocked": "宿主拒绝此次重定向",
     "netRateLimited": "请求过于频繁，请稍后重试",

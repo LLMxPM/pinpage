@@ -64,6 +64,9 @@ pub fn pattern(input: &str) -> Result<String, AppMessage> {
 
 /// 子域匹配必须跨越完整标签，根域需要独立授权。
 pub fn matches(pattern: &str, host: &str) -> bool {
+    if host.contains("://") || pattern.contains("://") {
+        return pattern == host;
+    }
     match pattern.strip_prefix("*.") {
         Some(base) => host
             .strip_suffix(base)
@@ -72,25 +75,72 @@ pub fn matches(pattern: &str, host: &str) -> bool {
     }
 }
 
-/// 每一跳都使用规范化主机发起 TLS 和 DNS 请求。
+/// 局域网授权只接受私有单播 IP，排除回环、链路本地、Fake IP 和映射地址。
+fn lan_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => ip.is_private(),
+        IpAddr::V6(ip) => ip.is_unique_local(),
+    }
+}
+
+/// 裸域名沿用原契约；局域网必须写出协议、字面 IP 与端口，不接受路径或范围。
+pub fn grant_scope(input: &str) -> Result<String, AppMessage> {
+    let Some((scheme, address)) = input.split_once("://") else {
+        return pattern(input);
+    };
+    let addr: SocketAddr = address.parse().map_err(|_| error("netInvalidRequest"))?;
+    if !matches!(scheme, "http" | "https")
+        || addr.port() == 0
+        || !lan_ip(addr.ip())
+        || address.contains('%')
+    {
+        return Err(error("netInvalidRequest"));
+    }
+    Ok(format!("{scheme}://{addr}"))
+}
+
+/// 对规范化 URL 取私有服务的固定套接字；域名请求始终执行独立的公网策略。
+pub fn lan_socket(url: &Url) -> Option<SocketAddr> {
+    let ip = match url.host()? {
+        Host::Ipv4(ip) => ip.into(),
+        Host::Ipv6(ip) => ip.into(),
+        Host::Domain(_) => return None,
+    };
+    lan_ip(ip).then_some(SocketAddr::new(ip, url.port_or_known_default()?))
+}
+
+/// 校验后的公网目标以域名匹配，私有服务以包含有效端口的完整来源匹配。
+pub fn scope(url: &Url) -> String {
+    match lan_socket(url) {
+        Some(addr) => format!("{}://{addr}", url.scheme()),
+        None => url.host_str().unwrap().to_owned(),
+    }
+}
+
+/// 公网仅 HTTPS 默认端口；私有服务的协议与端口需再由本页精确授权。
 pub fn target(mut url: Url) -> Result<Url, AppMessage> {
-    if url.scheme() != "https"
-        || url.port().is_some()
+    if !matches!(url.scheme(), "http" | "https")
         || !url.username().is_empty()
         || url.password().is_some()
+        || url.port() == Some(0)
         || url.as_str().len() > 8192
     {
         return Err(error("netInvalidRequest"));
     }
-    let Some(Host::Domain(host)) = url.host() else {
-        return Err(error("netSsrfBlocked"));
-    };
-    let domain = pattern(host)?;
-    if domain.starts_with("*.") {
-        return Err(error("netInvalidRequest"));
+    if lan_socket(&url).is_none() {
+        let Some(Host::Domain(host)) = url.host() else {
+            return Err(error("netSsrfBlocked"));
+        };
+        if url.scheme() != "https" || url.port().is_some() {
+            return Err(error("netInvalidRequest"));
+        }
+        let domain = pattern(host)?;
+        if domain.starts_with("*.") {
+            return Err(error("netInvalidRequest"));
+        }
+        url.set_host(Some(&domain))
+            .map_err(|_| error("netInvalidRequest"))?;
     }
-    url.set_host(Some(&domain))
-        .map_err(|_| error("netInvalidRequest"))?;
     url.set_fragment(None);
     Ok(url)
 }

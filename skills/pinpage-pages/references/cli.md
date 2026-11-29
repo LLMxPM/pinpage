@@ -40,7 +40,7 @@ pinpage-cli --json doctor
 | `pages reload <id>`                 | 刷新已安装副本，不复制源码。                                                            |
 | `pages wait <id> --load-id <代次>`  | 等待指定导航，之后的新导航不能代替它；可用 `--settle-ms` 留出布局稳定时间。             |
 
-`pages inspect <id>` 的 `netGrants` 列出网络授权的 `grantId` 和 `hostPattern`。安装页面不会授予网络权限；同路径 `pages update` 也会清空授权。用户在工作台或页面发起的原生对话框中授权。
+`pages inspect <id>` 的 `netGrants` 列出网络授权的 `grantId` 和 `hostPattern`。公网授权显示域名，局域网授权显示带协议和端口的私有 IP 地址。Windows 的系统代理偏好由工作台全局设置控制。安装页面不会授予网络权限；同路径 `pages update` 也会清空授权。用户在工作台或页面发起的原生对话框中授权。
 
 `pages inspect <id>` 的 `folderRoots` 只列出该页授权的 `rootId` 和 `rootLabel`，物理路径只保存在宿主配置中。内容页通过 `folder_roots` 查询当前可用状态。
 

@@ -42,7 +42,7 @@ async function change(grantId?: string) {
       <input
         v-model="host"
         maxlength="255"
-        placeholder="api.example.com"
+        placeholder="api.example.com / http://192.168.1.20:8080"
         spellcheck="false"
         @keydown.enter.prevent="host.trim() && change()"
       />

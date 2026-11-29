@@ -5,6 +5,7 @@ import type { PlatformCapabilities, PresetFields, WindowPreset } from '../../typ
 /// 不具备任何原生窗口能力时使用的最保守组合，也供浏览器预览复用。
 export const disabledCapabilities: PlatformCapabilities = {
   desktopMode: false,
+  systemProxy: false,
   rounded: false,
   transparentBackground: false,
   positionLock: false,

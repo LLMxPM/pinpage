@@ -34,6 +34,46 @@ fn normalizes_and_bounds_host_patterns() {
 }
 
 #[test]
+/// 私网服务只有协议、IP、有效端口均一致才授权；域名授权不能代替服务授权。
+fn exact_lan_service_grants() {
+    for input in [
+        "http://192.168.1.20:8080",
+        "https://10.1.0.2:443",
+        "http://[fd00::1]:80",
+    ] {
+        let grant = policy::grant_scope(input).unwrap();
+        let target = policy::target(url::Url::parse(input).unwrap()).unwrap();
+        assert_eq!(grant, policy::scope(&target));
+    }
+    for invalid in [
+        "http://192.168.1.20",
+        "http://192.168.1.20:0",
+        "http://192.168.1.20:8080/private",
+        "https://*.example.com:443",
+        "http://127.0.0.1:8080",
+        "http://169.254.1.1:80",
+        "https://198.18.0.1:443",
+        "http://[::1]:80",
+        "http://[fd00::1%3]:80",
+        "http://[::ffff:10.0.0.1]:80",
+        "http://192.168.1.0/24",
+        "file://10.0.0.1:80",
+        "http://printer.local:8080",
+    ] {
+        assert!(policy::grant_scope(invalid).is_err(), "{invalid}");
+    }
+    let scope = "http://192.168.1.20:8080";
+    for other in [
+        "http://192.168.1.20:80",
+        "https://192.168.1.20:8080",
+        "http://192.168.1.21:8080",
+        "*.example.com",
+    ] {
+        assert!(!policy::matches(other, scope));
+    }
+}
+
+#[test]
 /// 任一非公网 DNS 答案都使整个候选列表失效，IPv6 映射地址同样拒绝。
 fn denies_mixed_dns_and_special_addresses() {
     let public: SocketAddr = "8.8.8.8:443".parse().unwrap();

@@ -5,12 +5,17 @@ use tauri::http::Response as HttpResponse;
 
 /// 使用可替换的 DNS 答案与固定响应；只有校验通过的跳才会进入 send。
 struct Script {
+    proxies: RefCell<VecDeque<Option<Url>>>,
     answers: RefCell<VecDeque<SocketAddr>>,
     sent: RefCell<Vec<(String, Vec<SocketAddr>, header::HeaderMap)>>,
     responses: RefCell<VecDeque<reqwest::Response>>,
 }
 
 impl Network for Script {
+    /// 未指定代理的跳使用直连；脚本可记录代理是否被查询。
+    async fn proxy(&self, _: &Url) -> Result<Option<Url>, AppMessage> {
+        Ok(self.proxies.borrow_mut().pop_front().flatten())
+    }
     /// 每次解析只取本次预置结果，复用旧解析会使测试失败。
     async fn resolve(&self, _host: &str) -> Result<Vec<SocketAddr>, AppMessage> {
         Ok(vec![self.answers.borrow_mut().pop_front().unwrap()])
@@ -19,14 +24,18 @@ impl Network for Script {
     async fn send(
         &self,
         url: &Url,
-        ips: &[SocketAddr],
+        route: &Route,
         _: &Method,
         headers: &header::HeaderMap,
         _: Option<&str>,
     ) -> Result<reqwest::Response, AppMessage> {
+        let ips = match route {
+            Route::Direct(ips) => ips.clone(),
+            Route::Proxy(_) => vec![],
+        };
         self.sent
             .borrow_mut()
-            .push((url.to_string(), ips.to_owned(), headers.clone()));
+            .push((url.to_string(), ips, headers.clone()));
         Ok(self.responses.borrow_mut().pop_front().unwrap())
     }
 }
@@ -56,6 +65,7 @@ fn fixture(second: &str, location: &str) -> (Script, Request) {
     .unwrap();
     (
         Script {
+            proxies: Default::default(),
             answers: RefCell::new(VecDeque::from([
                 "8.8.8.8:443".parse().unwrap(),
                 second.parse().unwrap(),
@@ -134,6 +144,79 @@ async fn pinned_answers_and_credentials_flow_to_the_right_hop() {
 }
 
 #[tokio::test]
+/// 代理跳不执行本机目标解析；下一跳若要求直连，Fake IP 仍会被拒绝。
+async fn proxy_selection_is_per_hop_and_direct_dns_stays_checked() {
+    let (net, request) = fixture("1.1.1.1:443", "/next");
+    let proxy = Url::parse("http://127.0.0.1:9876").unwrap();
+    net.proxies.borrow_mut().extend([Some(proxy.clone()), None]);
+    net.answers
+        .replace(VecDeque::from(["198.18.1.2:443".parse().unwrap()]));
+    assert_eq!(
+        execute(&net, request, |_| Ok(())).await.err().unwrap().code,
+        "errors.netSsrfBlocked"
+    );
+    assert_eq!(net.sent.borrow().len(), 1);
+    assert!(net.sent.borrow()[0].1.is_empty());
+
+    let (net, request) = fixture("1.1.1.1:443", "https://b.example.com");
+    net.proxies
+        .borrow_mut()
+        .extend([Some(proxy.clone()), Some(proxy)]);
+    let grants = [crate::net::Grant {
+        grant_id: "one".into(),
+        host_pattern: "a.example.com".into(),
+    }];
+    assert_eq!(
+        execute(&net, request, |scope| crate::net::authorize(&grants, scope))
+            .await
+            .err()
+            .unwrap()
+            .code,
+        "errors.netHostBlocked"
+    );
+    assert_eq!(net.proxies.borrow().len(), 1);
+    assert_eq!(net.answers.borrow().len(), 2);
+}
+
+#[tokio::test]
+/// 私网请求忽略系统代理且只拨获准套接字；跨服务、跨公网与私网的重定向均拒绝。
+async fn lan_stays_on_approved_socket() {
+    let (net, mut request) = fixture("1.1.1.1:443", "/next");
+    request.url = "http://192.168.1.20:8080/status".into();
+    net.proxies
+        .borrow_mut()
+        .push_back(Some(Url::parse("http://127.0.0.1:9876").unwrap()));
+    let grants = [crate::net::Grant {
+        grant_id: "one".into(),
+        host_pattern: "http://192.168.1.20:8080".into(),
+    }];
+    execute(&net, request, |scope| crate::net::authorize(&grants, scope))
+        .await
+        .unwrap();
+    assert_eq!(net.proxies.borrow().len(), 1);
+    assert_eq!(net.answers.borrow().len(), 2);
+    assert!(net
+        .sent
+        .borrow()
+        .iter()
+        .all(|hop| hop.1 == ["192.168.1.20:8080".parse().unwrap()]));
+    for (from, to) in [
+        ("https://a.example.com", "http://192.168.1.20:8080"),
+        ("http://192.168.1.20:8080", "https://a.example.com"),
+        ("http://192.168.1.20:8080", "http://192.168.1.20:8081"),
+    ] {
+        assert!(redirect(
+            &Url::parse(from).unwrap(),
+            to,
+            &Method::GET,
+            0,
+            &mut Default::default()
+        )
+        .is_err());
+    }
+}
+
+#[tokio::test]
 /// 独立 TLS 服务验证真实套接字使用固定地址，同时仍按域名校验证书与 SNI。
 async fn connector_pins_socket_and_preserves_tls_identity() {
     use rustls::pki_types::PrivatePkcs8KeyDer;
@@ -167,11 +250,15 @@ async fn connector_pins_socket_and_preserves_tls_identity() {
         tls.shutdown().await.unwrap();
     });
     // 只在连接器单测内提供一次性信任根和回环地址，不修改系统信任或生产地址校验。
-    let client = pinned_client(hostname, &[addr])
-        .tls_certs_merge([reqwest::Certificate::from_der(cert.der()).unwrap()])
-        .timeout(std::time::Duration::from_secs(3))
-        .build()
-        .unwrap();
+    let client = client_for(
+        &Url::parse(&format!("https://{hostname}")).unwrap(),
+        &Route::Direct(vec![addr]),
+    )
+    .unwrap()
+    .tls_certs_merge([reqwest::Certificate::from_der(cert.der()).unwrap()])
+    .timeout(std::time::Duration::from_secs(3))
+    .build()
+    .unwrap();
     let response = client
         .get(format!("https://{hostname}:{}", addr.port()))
         .send()

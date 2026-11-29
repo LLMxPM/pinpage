@@ -27,6 +27,7 @@ pub struct Settings {
     #[serde(deserialize_with = "lenient_gesture_modifier")]
     pub gesture_modifier: GestureModifier,
     pub restore_session: bool,
+    pub follow_system_proxy: bool,
     /// 本机控制默认开启；只允许受信任工作台修改，CLI 不能自启权限。
     pub local_control: bool,
     /// 自动化安装的持久去重映射，不随页面包导出。
@@ -104,6 +105,7 @@ impl Default for Settings {
             locale: LocalePreference::default(),
             gesture_modifier: GestureModifier::default(),
             restore_session: true,
+            follow_system_proxy: cfg!(windows),
             local_control: true,
             automation_clients: Default::default(),
             site_commits: Default::default(),
@@ -121,6 +123,7 @@ pub struct SettingsInput {
     /// 不使用磁盘配置的容错规则，避免错误输入被静默保存为 Ctrl。
     pub gesture_modifier: String,
     pub restore_session: bool,
+    pub follow_system_proxy: Option<bool>,
 }
 
 /// 全局设置的可编辑部分，不包含页面配置。
@@ -129,6 +132,7 @@ pub struct WorkspaceSettings {
     pub locale: LocalePreference,
     pub gesture_modifier: GestureModifier,
     pub restore_session: bool,
+    pub follow_system_proxy: Option<bool>,
 }
 
 impl WorkspaceSettings {
@@ -150,6 +154,7 @@ impl WorkspaceSettings {
             locale,
             gesture_modifier,
             restore_session: input.restore_session,
+            follow_system_proxy: input.follow_system_proxy,
         })
     }
 
@@ -159,6 +164,7 @@ impl WorkspaceSettings {
             locale: settings.locale,
             gesture_modifier: settings.gesture_modifier,
             restore_session: settings.restore_session,
+            follow_system_proxy: Some(settings.follow_system_proxy),
         }
     }
 }

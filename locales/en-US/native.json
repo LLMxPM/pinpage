@@ -34,9 +34,10 @@
     "filterPackage": "PinPage package",
     "folderLabel": "Web folder",
     "packageLabel": "Page package",
-    "netHasFolder": "This page currently has folder access.",
+    "netHasFolder": "This page can also send file names and relative paths from its approved folders to this service.",
+    "netLanConfirm": "Allow page “{name}” to access this LAN service through PinPage?\n\n{host}\n\nThis page can read responses and submit requests to this service. HTTP sends data in plain text.",
     "netConfirm": "Allow HTTPS requests through PinPage to this scope?\n\n{host}\n\nA leading *. includes all subdomains. With folder access this page may send file names and relative paths to these hosts.\n\nPage: {name}",
-    "folderRisk": "This page can read file names and relative paths and send them over browser HTTPS or to any granted hosts listed below. Continue to folder selection?",
+    "folderRisk": "This page can read file names and relative paths and send them over browser HTTPS or to the approved domains or LAN services listed below. Continue to folder selection?",
     "folderAccessTitle": "Pick the folder to grant to this page"
   },
   "names": {
@@ -104,6 +105,7 @@
     "netNoGrant": "No active network grant for this page",
     "netHostBlocked": "Destination outside granted hosts",
     "netSsrfBlocked": "Destination blocked by the public address policy",
+    "netProxyUnavailable": "The Windows system proxy is unavailable or its protocol is unsupported",
     "netInvalidRequest": "Invalid domain or request parameters",
     "netRedirectBlocked": "Redirect blocked",
     "netRateLimited": "Too many requests. Try again later.",
