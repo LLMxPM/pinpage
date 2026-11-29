@@ -1,67 +1,412 @@
-<!-- 功能：轻量系统监控面板，展示共享采样的 CPU、内存、网络、磁盘与电池。 -->
+<!--
+  文件功能：PinPage 桌面系统监控小组件 HTML 主入口（适配 host_info / system_stats: 1）。
+  说明：
+  1. 精简顶栏与卡片标题；紧凑窗口自动隐藏导航栏并仅保留「概览」一屏直览。
+  2. 支持配置显示模块（处理器、内存、网络、磁盘、状态栏、概览波形）及按盘符单独显隐。
+  3. 严格遵守同源 CSP：零内联脚本与内联事件处理器，所有文本与结构通过同源模块更新。
+-->
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>系统监控</title>
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./themes.css" />
+    <link rel="stylesheet" href="./settings-responsive.css" />
   </head>
   <body>
-    <main class="monitor" aria-label="系统监控">
-      <header class="monitor-head">
-        <h1>系统监控</h1>
-        <span class="live" id="live-flag"
-          ><i class="live-dot" aria-hidden="true"></i><span id="live-text">实时</span></span
-        ><button id="monitor-settings" aria-label="监控设置" title="监控设置">⚙</button>
-      </header>
-      <p id="demo-banner" class="demo-banner" hidden>浏览器预览 · 演示数据</p>
-      <section class="cpu-row" aria-label="处理器">
-        <div class="cpu-value">
-          <strong id="cpu-percent">--</strong><span class="unit">%</span>
-          <span class="sub" id="cpu-cores"></span>
-        </div>
-        <canvas id="cpu-spark" width="120" height="34" aria-hidden="true"></canvas>
-      </section>
-      <section class="metric" aria-label="内存">
-        <div class="metric-line">
-          <span class="metric-label">内存</span>
-          <span class="metric-value" id="memory-text">--</span>
-        </div>
-        <div class="bar"><i id="memory-bar"></i></div>
-      </section>
-      <section class="net-row" aria-label="网络速率">
-        <span class="net-item network-item"
-          ><b class="net-arrow down" aria-hidden="true">↓</b><span id="net-rx">--</span></span
+    <main class="desk-shell" data-theme="glass-light" aria-label="系统监控小组件">
+      <div class="desk-panel">
+        <!-- 极简单行顶栏：品牌徽标与状态点、标题与核心操作 -->
+        <header class="desk-header">
+          <div class="header-brand">
+            <span class="brand-badge" aria-hidden="true">
+              <span id="brandIconSlot" class="brand-icon-slot"></span>
+              <span id="statusDot" class="brand-dot"></span>
+            </span>
+            <h1 class="brand-title">系统监控</h1>
+            <span id="demoBadge" class="demo-badge" title="普通浏览器预览使用模拟采样数据" hidden>
+              演示
+            </span>
+          </div>
+
+          <div class="header-actions">
+            <button
+              id="pauseBtn"
+              class="icon-btn"
+              type="button"
+              title="暂停或恢复实时采样 (Space)"
+              aria-label="暂停或恢复实时采样"
+              aria-pressed="false"
+            ></button>
+            <button
+              id="cycleThemeBtn"
+              class="icon-btn"
+              type="button"
+              title="切换外观主题（浅色磨砂 / 深色磨砂 / 暖黄纸感）"
+              aria-label="切换外观主题"
+            ></button>
+            <button
+              id="toggleMenuBtn"
+              class="icon-btn"
+              type="button"
+              title="配置显示内容与采样设置"
+              aria-label="配置显示内容与采样设置"
+              aria-expanded="false"
+            ></button>
+          </div>
+        </header>
+
+        <!-- 显示内容与采样设置弹出面板 -->
+        <section
+          id="settingsPanel"
+          class="settings-popover"
+          role="dialog"
+          aria-label="显示与采样配置"
+          hidden
         >
-        <span class="net-item network-item"
-          ><b class="net-arrow up" aria-hidden="true">↑</b><span id="net-tx">--</span></span
-        >
-        <span class="net-item disk" id="disk-text"></span>
-      </section>
-      <footer class="monitor-foot">
-        <span id="battery-text"></span>
-        <span id="uptime-text"></span>
-      </footer>
-      <p id="error-text" class="error-text" role="alert" hidden></p>
-    </main>
-    <dialog id="settings-dialog" aria-labelledby="settings-title">
-      <div class="settings-head">
-        <h2 id="settings-title">监控设置</h2>
-        <button id="close-settings" aria-label="关闭设置">×</button>
+          <div class="settings-section">
+            <div class="settings-title-row">
+              <span class="settings-title">显示模块</span>
+              <button id="restoreVisibleBtn" class="inline-link-btn" type="button">全部开启</button>
+            </div>
+            <div class="toggle-grid">
+              <button class="toggle-pill is-on" type="button" data-vis="cpu" aria-pressed="true">
+                处理器
+              </button>
+              <button class="toggle-pill is-on" type="button" data-vis="memory" aria-pressed="true">
+                内存
+              </button>
+              <button
+                class="toggle-pill is-on"
+                type="button"
+                data-vis="network"
+                aria-pressed="true"
+              >
+                网络
+              </button>
+              <button class="toggle-pill is-on" type="button" data-vis="disks" aria-pressed="true">
+                磁盘
+              </button>
+              <button class="toggle-pill is-on" type="button" data-vis="power" aria-pressed="true">
+                状态栏
+              </button>
+              <button
+                class="toggle-pill is-on"
+                type="button"
+                data-vis="sparklines"
+                aria-pressed="true"
+              >
+                概览波形
+              </button>
+            </div>
+          </div>
+
+          <div id="diskConfigSection" class="settings-section">
+            <div class="settings-title-row">
+              <span class="settings-title">可见磁盘卷</span>
+              <span class="settings-hint">点击切换显隐</span>
+            </div>
+            <div id="diskToggleList" class="toggle-chips-wrap"></div>
+          </div>
+
+          <div class="settings-section">
+            <span class="settings-title">采样与单位</span>
+            <div class="setting-inline-row">
+              <span class="setting-row-label">刷新间隔</span>
+              <div class="seg-group" role="group" aria-label="采样刷新间隔">
+                <button class="seg-btn" type="button" data-interval="1000">1s</button>
+                <button class="seg-btn" type="button" data-interval="2000">2s</button>
+                <button class="seg-btn" type="button" data-interval="5000">5s</button>
+              </div>
+            </div>
+            <div class="setting-inline-row">
+              <span class="setting-row-label">网速单位</span>
+              <div class="seg-group" role="group" aria-label="网速显示单位">
+                <button class="seg-btn" type="button" data-netunit="bytes">B/s</button>
+                <button class="seg-btn" type="button" data-netunit="bits">bps</button>
+              </div>
+            </div>
+            <button
+              id="toggleAlertMenuBtn"
+              class="toggle-wide-btn is-on"
+              type="button"
+              aria-pressed="true"
+            >
+              <span>高负载告警高亮 (≥85%)</span>
+              <span id="alertStateTag" class="state-tag">开启</span>
+            </button>
+          </div>
+
+          <div class="settings-footer">
+            <button id="refreshNowBtn" class="mini-btn" type="button" title="快捷键 R">
+              立即采样
+            </button>
+            <button id="resetStatsMenuBtn" class="mini-btn" type="button">重置曲线</button>
+            <button id="closeSettingsBtn" class="mini-btn is-primary" type="button">完成</button>
+          </div>
+        </section>
+
+        <!-- 标准尺寸三态导航（紧凑/迷你尺寸自动隐藏，仅显示概览） -->
+        <nav id="navStrip" class="nav-strip" aria-label="监控视图切换">
+          <div class="nav-tabs" role="tablist">
+            <button
+              id="tabOverviewBtn"
+              class="nav-tab is-active"
+              type="button"
+              role="tab"
+              data-tab="overview"
+              aria-selected="true"
+            >
+              概览
+            </button>
+            <button
+              id="tabTrendsBtn"
+              class="nav-tab"
+              type="button"
+              role="tab"
+              data-tab="trends"
+              aria-selected="false"
+            >
+              趋势
+            </button>
+            <button
+              id="tabDisksBtn"
+              class="nav-tab"
+              type="button"
+              role="tab"
+              data-tab="disks"
+              aria-selected="false"
+            >
+              存储 <span id="disksCountBadge" class="tab-badge">0</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- 采样状态横幅（仅在初始化等待、暂停或异常提示时出现） -->
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite" hidden>
+          <span id="statusBannerText" class="status-banner-text"></span>
+          <button id="statusBannerAction" class="mini-btn" type="button" hidden></button>
+        </div>
+
+        <!-- 主工作区：单栏按视图切换；紧凑窗口仅显示概览 -->
+        <section id="workspace" class="workspace" aria-label="系统监控面板">
+          <!-- 概览面板 -->
+          <section
+            id="overviewPane"
+            class="pane pane-overview"
+            tabindex="0"
+            aria-label="核心指标概览"
+          >
+            <div id="kpiGrid" class="kpi-grid">
+              <!-- CPU 卡片 -->
+              <article id="cpuCard" class="metric-card" data-level="normal">
+                <div class="card-head">
+                  <div class="card-title-wrap">
+                    <span
+                      id="cpuIconSlot"
+                      class="card-icon metric-cpu-color"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="card-label">处理器</span>
+                  </div>
+                  <span id="cpuCoresText" class="card-sub-chip">-- 核</span>
+                </div>
+                <div class="card-value-row">
+                  <span id="cpuValueText" class="metric-value">--%</span>
+                  <span id="cpuPeakText" class="metric-peak">峰值 --%</span>
+                </div>
+                <div class="progress-track" aria-hidden="true">
+                  <div id="cpuBarFill" class="progress-fill is-cpu"></div>
+                </div>
+                <div id="cpuSparkWrap" class="mini-chart-wrap">
+                  <canvas id="cpuMiniCanvas" class="spark-canvas" aria-hidden="true"></canvas>
+                </div>
+              </article>
+
+              <!-- 内存卡片 -->
+              <article id="memCard" class="metric-card" data-level="normal">
+                <div class="card-head">
+                  <div class="card-title-wrap">
+                    <span
+                      id="memIconSlot"
+                      class="card-icon metric-mem-color"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="card-label">内存</span>
+                  </div>
+                  <span id="memAvailText" class="card-sub-chip">可用 --</span>
+                </div>
+                <div class="card-value-row">
+                  <span id="memValueText" class="metric-value">--%</span>
+                  <span id="memDetailText" class="metric-peak">-- / --</span>
+                </div>
+                <div class="progress-track" aria-hidden="true">
+                  <div id="memBarFill" class="progress-fill is-mem"></div>
+                </div>
+                <div id="memSparkWrap" class="mini-chart-wrap">
+                  <canvas id="memMiniCanvas" class="spark-canvas" aria-hidden="true"></canvas>
+                </div>
+              </article>
+            </div>
+
+            <!-- 网络实时吞吐卡片 -->
+            <article id="netCard" class="metric-card net-card">
+              <div class="card-head">
+                <div class="card-title-wrap">
+                  <span
+                    id="netIconSlot"
+                    class="card-icon metric-rx-color"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="card-label">网络</span>
+                </div>
+                <span id="netPeakText" class="card-sub-chip">峰值 ↓-- · ↑--</span>
+              </div>
+              <div class="net-readouts">
+                <div class="net-side">
+                  <span class="net-dir is-rx">↓ 下行</span>
+                  <strong id="netRxText" class="net-speed">--</strong>
+                </div>
+                <div class="net-divider" aria-hidden="true"></div>
+                <div class="net-side">
+                  <span class="net-dir is-tx">↑ 上行</span>
+                  <strong id="netTxText" class="net-speed">--</strong>
+                </div>
+              </div>
+              <div id="netSparkWrap" class="mini-chart-wrap is-tall">
+                <canvas id="netMiniCanvas" class="spark-canvas" aria-hidden="true"></canvas>
+              </div>
+            </article>
+
+            <!-- 概览紧凑磁盘列表 -->
+            <article id="overviewDiskCard" class="metric-card disk-summary-card">
+              <div class="card-head">
+                <div class="card-title-wrap">
+                  <span
+                    id="diskIconSlot"
+                    class="card-icon metric-disk-color"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="card-label">磁盘</span>
+                </div>
+                <button id="jumpDisksBtn" class="inline-link-btn" type="button">详情 ›</button>
+              </div>
+              <div id="overviewDiskList" class="disk-mini-list"></div>
+            </article>
+
+            <!-- 底部设备摘要条 -->
+            <footer id="sysMetaBar" class="sys-meta-bar">
+              <div class="sys-meta-item">
+                <span id="batteryIconSlot" class="meta-icon" aria-hidden="true"></span>
+                <span id="batteryText" class="meta-text">电源检查中…</span>
+              </div>
+              <span id="uptimeFreshText" class="meta-fresh">运行 --</span>
+            </footer>
+          </section>
+
+          <!-- 趋势视图 -->
+          <section
+            id="trendsPane"
+            class="pane pane-trends"
+            tabindex="0"
+            aria-label="历史趋势图表"
+            hidden
+          >
+            <div class="subbar-row">
+              <span class="subbar-title">历史波形</span>
+              <div class="seg-group" role="group" aria-label="趋势时间跨度">
+                <button id="win30Btn" class="seg-btn" type="button" data-window="30">30s</button>
+                <button id="win60Btn" class="seg-btn is-active" type="button" data-window="60">
+                  60s
+                </button>
+                <button id="win120Btn" class="seg-btn" type="button" data-window="120">120s</button>
+              </div>
+            </div>
+
+            <div class="trend-stack">
+              <article id="cpuTrendCard" class="trend-card">
+                <div class="trend-head">
+                  <span class="trend-title"><i class="dot is-cpu"></i>CPU 使用率</span>
+                  <span id="cpuTrendStats" class="trend-stats">当前 -- · 均值 -- · 峰值 --</span>
+                </div>
+                <div class="trend-canvas-wrap">
+                  <canvas id="cpuTrendCanvas" class="trend-canvas"></canvas>
+                  <div id="cpuTrendTip" class="chart-tooltip" hidden></div>
+                </div>
+              </article>
+
+              <article id="memTrendCard" class="trend-card">
+                <div class="trend-head">
+                  <span class="trend-title"><i class="dot is-mem"></i>内存占用率</span>
+                  <span id="memTrendStats" class="trend-stats">当前 -- · 均值 -- · 峰值 --</span>
+                </div>
+                <div class="trend-canvas-wrap">
+                  <canvas id="memTrendCanvas" class="trend-canvas"></canvas>
+                  <div id="memTrendTip" class="chart-tooltip" hidden></div>
+                </div>
+              </article>
+
+              <article id="netTrendCard" class="trend-card">
+                <div class="trend-head">
+                  <span class="trend-title"
+                    ><i class="dot is-rx"></i>下行 / <i class="dot is-tx"></i>上行</span
+                  >
+                  <span id="netTrendStats" class="trend-stats">峰值 ↓-- · ↑--</span>
+                </div>
+                <div class="trend-canvas-wrap">
+                  <canvas id="netTrendCanvas" class="trend-canvas"></canvas>
+                  <div id="netTrendTip" class="chart-tooltip" hidden></div>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- 存储与设备详情视图 -->
+          <section
+            id="disksPane"
+            class="pane pane-disks"
+            tabindex="0"
+            aria-label="磁盘存储与系统详情"
+            hidden
+          >
+            <div id="disksHeaderRow" class="subbar-row">
+              <span id="disksSummaryTitle" class="subbar-title">挂载存储卷</span>
+              <span id="disksFreeTotalText" class="subbar-meta">总可用 --</span>
+            </div>
+
+            <div id="disksDetailList" class="disks-detail-list"></div>
+
+            <article id="sysDetailCard" class="metric-card sys-detail-card">
+              <div class="card-head">
+                <span class="card-label">运行环境摘要</span>
+                <span id="sysPlatformChip" class="card-sub-chip">--</span>
+              </div>
+              <div class="detail-kv-grid">
+                <div class="kv-cell">
+                  <span class="kv-k">系统已运行</span>
+                  <strong id="kvUptime" class="kv-v">--</strong>
+                </div>
+                <div class="kv-cell">
+                  <span class="kv-k">逻辑核心</span>
+                  <strong id="kvCores" class="kv-v">--</strong>
+                </div>
+                <div class="kv-cell">
+                  <span class="kv-k">电源状态</span>
+                  <strong id="kvBattery" class="kv-v">--</strong>
+                </div>
+                <div class="kv-cell">
+                  <span class="kv-k">最近采样</span>
+                  <strong id="kvSampledAt" class="kv-v">--</strong>
+                </div>
+              </div>
+            </article>
+          </section>
+        </section>
       </div>
-      <label for="monitor-theme">配色</label
-      ><select id="monitor-theme">
-        <option value="dark">深色</option>
-        <option value="light">浅色</option></select
-      ><label for="disk-select">显示磁盘</label
-      ><select id="disk-select"></select
-      ><label><input id="show-network" type="checkbox" />网络速率</label
-      ><label><input id="show-showDisk" type="checkbox" />磁盘用量</label
-      ><label><input id="show-battery" type="checkbox" />电池信息</label
-      ><label><input id="show-uptime" type="checkbox" />系统运行时长</label>
-      <p id="settings-status" role="status">设置自动保存</p>
-    </dialog>
-    <script type="module" src="./controller.js"></script>
+    </main>
+
+    <script type="module" src="./app.js"></script>
   </body>
 </html>

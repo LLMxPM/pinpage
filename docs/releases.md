@@ -4,9 +4,13 @@ PinPage 从 `0.2.0` 起接入 Windows x64 应用内更新。版本清单和安�
 
 签名构建、离线验签和界面检查已完成；真实发布后的跨版本安装、重启及数据保留仍待验收，详见[当前状态与验收](acceptance.md)。
 
-## v0.3.0 发布记录与说明
+## v0.4.0 更新说明
 
-本版变更、配置迁移与验收边界见[更新说明](release-notes/0.3.0.md)。发布工作流优先读取 `docs/release-notes/<版本>.md`，并用于 Release 正文与更新清单；未提供该文件时沿用 GitHub 自动生成的说明。根目录 `release-notes.md` 是工作流生成文件，不作为人工维护源。
+本版变更、配置迁移与验收范围见[更新说明](release-notes/0.4.0.md)。发布工作流优先读取 `docs/release-notes/<版本>.md`，并用于 Release 正文与更新清单；未提供该文件时沿用 GitHub 自动生成的说明。根目录 `release-notes.md` 是工作流生成文件，不作为人工维护源。
+
+## v0.3.0 发布记录
+
+本版变更见 [v0.3.0 更新说明](release-notes/0.3.0.md)。
 
 CI 保留 Windows x64、macOS 默认与 Option 实验三组 workspace 检查；正式 Release 仍只发布 Windows x64。非 Windows 打包跳过 NSIS 专用 CLI 资源，CLI／协议／技能源码继续由 workspace 检查覆盖。
 
@@ -32,7 +36,7 @@ CI 保留 Windows x64、macOS 默认与 Option 实验三组 workspace 检查；�
 - `package.json` 是版本来源，脚本同步 `src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 与 `Cargo.lock` 中的应用版本，不修改依赖版本。
 - Git 标签固定为 `v<版本>`。构建元数据和非规范版本会被脚本拒绝；CI 校验应用、CLI 与共享 crate 的版本一致。
 - 应用只接收高于当前版本的正式版，不自动降级。预发布 Release 不设置为 Latest。
-- 配置的 `schemaVersion` 与应用版本独立。v0.3.0 为 `2`（v1 升级时自动迁移，v0.2.0 发布时为 `1`）；读取未来格式时保留原文件、停止写入并提示使用新程序。
+- 配置的 `schemaVersion` 与应用版本独立。v0.4.0 为 `3`，加载旧配置时自动迁移。v0.3.0 为 `2`，v0.2.0 为 `1`。读取未来格式时保留原文件、停止写入并提示使用新程序。
 - 已发布版本禁止覆盖安装包或签名；修复应发布更高版本。草稿允许重试上传。
 
 ```powershell

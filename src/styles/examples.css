@@ -4,7 +4,7 @@
 }
 .example-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
 .example-tile {
@@ -205,47 +205,34 @@
   color: #996b3d;
   background: #fbf1e3;
 }
-.example-preview.calendar {
-  background: #eef2e7;
-  color: #6d8056;
-  gap: 5px;
+.example-preview.weather {
+  background: #e8f2fb;
+  color: #3b74a8;
+  gap: 9px;
 }
-.example-preview.calendar small {
-  font-size: 10px;
-}
-.preview-dots {
+.preview-weather-top {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
 }
-.preview-dots i {
-  width: 5px;
-  height: 5px;
-  border-radius: 1px;
-  background: #b7c5a4;
+.preview-weather-icon {
+  width: 26px;
+  height: 26px;
+  color: #5b93c4;
 }
-.example-preview.kanban {
-  background: #edf2f6;
-  color: #587687;
+.example-preview.weather strong span {
+  font-size: 18px;
+  opacity: 0.7;
 }
-.preview-board {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  width: 110px;
-  gap: 6px;
-}
-.preview-board span {
-  display: grid;
-  align-content: start;
+.preview-weather-bars {
+  display: flex;
   gap: 5px;
-  min-height: 55px;
-  border-top: 3px solid #9aafbc;
-  padding-top: 7px;
 }
-.preview-board i {
-  display: block;
-  height: 17px;
+.preview-weather-bars i {
+  width: 18px;
+  height: 3px;
   border-radius: 3px;
-  background: #c6d5df;
+  background: #b7d2eb;
 }
 .example-preview.stocks {
   background: #202b35;
@@ -265,10 +252,6 @@
   color: #bdd5c0;
 }
 @media (max-width: 850px) {
-  .preview-board {
-    width: 72px;
-    gap: 4px;
-  }
   .example-preview.stocks strong {
     font-size: 19px;
   }

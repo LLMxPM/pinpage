@@ -1,0 +1,242 @@
+/*
+  文件功能：天气工具多形态窗口响应式布局（桌面双栏、置顶宽条与极简无标题小窗自适应）。
+*/
+
+/* 1. 桌面双栏模式（width >= 500 且高度充足）：左栏实况与生活建议，右栏同时展示逐小时曲线 + 七日预报 */
+.desk-shell.is-split .weather-content {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.42fr) minmax(0, 0.58fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.desk-shell.is-split .live-column {
+  padding-right: 10px;
+  border-right: 1px solid var(--border-color);
+  justify-content: space-between;
+}
+
+.desk-shell.is-split .hero-icon-slot {
+  width: 60px;
+  height: 60px;
+}
+
+.desk-shell.is-split .hero-temp {
+  font-size: 46px;
+}
+
+.desk-shell.is-split .split-tips-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.split-tip-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: var(--chip-bg);
+}
+
+.split-tip-title {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.split-tip-val {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desk-shell.is-split .forecast-column {
+  gap: 8px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.desk-shell.is-split .forecast-column::-webkit-scrollbar {
+  display: none;
+}
+
+.desk-shell.is-split .forecast-tabs,
+.desk-shell.is-split .forecast-pane.is-indices,
+.desk-shell.is-split .hourly-strip {
+  display: none;
+}
+
+.desk-shell.is-split .forecast-pane.is-hourly,
+.desk-shell.is-split .forecast-pane.is-daily {
+  display: flex !important;
+  flex: none;
+  overflow: visible;
+}
+
+.desk-shell.is-split .section-caption {
+  display: block;
+}
+
+.desk-shell.is-split .hourly-chart-host {
+  height: 82px;
+}
+
+/* 2. 置顶宽条模式（!isMini && height <= 185）：左实况 + 右 3 条简明预报 */
+.desk-shell.is-focus-bar .desk-panel {
+  padding: 7px 10px 8px;
+  gap: 5px;
+}
+
+.desk-shell.is-focus-bar .weather-content {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.desk-shell.is-focus-bar .forecast-column,
+.desk-shell.is-focus-bar .alarm-pill {
+  display: none;
+}
+
+.desk-shell.is-focus-bar .live-column {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.desk-shell.is-focus-bar .hero-icon-slot {
+  width: 44px;
+  height: 44px;
+}
+
+.desk-shell.is-focus-bar .hero-temp {
+  font-size: 32px;
+}
+
+.desk-shell.is-focus-bar .metrics-row,
+.desk-shell.is-focus-bar .hero-sun-col {
+  display: none;
+}
+
+.desk-shell.is-focus-bar .focus-compact-list {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.focus-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 42px;
+  padding: 4px 5px;
+  border-radius: 8px;
+  background: var(--chip-bg);
+}
+
+.focus-slot-time {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.focus-slot-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.focus-slot-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.focus-slot-temp {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* 3. 极简无标题模式（隐藏顶栏或 216x96 迷你窗）：右上角仅悬停显示小图标 */
+.desk-shell.is-minimal .desk-header {
+  display: none;
+}
+
+.desk-shell.is-minimal .minimal-corner-actions {
+  display: inline-flex;
+}
+
+.desk-shell.is-minimal:hover .minimal-corner-actions,
+.desk-shell.is-minimal:focus-within .minimal-corner-actions,
+.desk-shell.is-minimal.is-popover-open .minimal-corner-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.desk-shell.is-mini-window .desk-panel {
+  padding: 6px 10px;
+  gap: 4px;
+}
+
+.desk-shell.is-mini-window .weather-content {
+  justify-content: center;
+}
+
+.desk-shell.is-mini-window .forecast-column,
+.desk-shell.is-mini-window .metrics-row,
+.desk-shell.is-mini-window .hero-sun-col,
+.desk-shell.is-mini-window .alarm-pill,
+.desk-shell.is-mini-window .notice-banner,
+.desk-shell.is-mini-window .cond-line {
+  display: none;
+}
+
+.desk-shell.is-mini-window .live-column {
+  justify-content: center;
+  gap: 0;
+}
+
+.desk-shell.is-mini-window .hero-row {
+  gap: 8px;
+  align-items: center;
+}
+
+.desk-shell.is-mini-window .hero-icon-slot {
+  width: 42px;
+  height: 42px;
+}
+
+.desk-shell.is-mini-window .hero-temp {
+  font-size: 32px;
+}
+
+.desk-shell.is-mini-window .mini-sub-line {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desk-shell.is-mini-window .gate-view {
+  padding: 4px;
+  gap: 4px;
+}
+
+.desk-shell.is-mini-window .gate-icon-slot,
+.desk-shell.is-mini-window .gate-desc {
+  display: none;
+}
+
+.desk-shell.is-mini-window .gate-title {
+  font-size: 12px;
+}

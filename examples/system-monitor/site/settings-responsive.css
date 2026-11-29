@@ -1,0 +1,322 @@
+/*
+  文件功能：系统监控小组件弹出配置面板与紧凑/极简窗口断点样式表。
+  说明：已移除双栏模式，专注于窄窗紧凑单概览与标准单栏切换体验。
+*/
+
+/* 设置与显示模块弹出面板 */
+.settings-popover {
+  position: absolute;
+  top: 38px;
+  right: 10px;
+  z-index: 45;
+  width: 244px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 48px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface-modal);
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  box-shadow: var(--shadow-md);
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.settings-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.settings-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.settings-hint {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.toggle-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.toggle-pill {
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  text-align: center;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toggle-pill:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.toggle-pill.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.setting-inline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.setting-row-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.toggle-wide-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.toggle-wide-btn:hover {
+  background: var(--surface-hover);
+}
+
+.state-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--text-muted);
+}
+
+.toggle-wide-btn.is-on .state-tag {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+/* 紧凑窗口（desktop-compact 320x360 或更小）：隐藏导航条，仅保留概览 */
+.desk-shell.is-compact .desk-panel {
+  padding: 7px 8px;
+  gap: 5px;
+}
+
+.desk-shell.is-compact .brand-title {
+  font-size: 12px;
+}
+
+.desk-shell.is-compact .icon-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.desk-shell.is-compact .nav-strip {
+  display: none;
+}
+
+.desk-shell.is-compact .inline-link-btn {
+  display: none;
+}
+
+.desk-shell.is-compact .metric-card {
+  padding: 6px 8px;
+  gap: 3px;
+}
+
+.desk-shell.is-compact .mini-chart-wrap {
+  height: 18px;
+}
+
+.desk-shell.is-compact .mini-chart-wrap.is-tall {
+  height: 22px;
+}
+
+/* 超窄窗（< 210px）：单列 KPI */
+.desk-shell.is-ultra-narrow .kpi-grid,
+.desk-shell.is-ultra-narrow .detail-kv-grid {
+  grid-template-columns: 1fr;
+}
+
+/* 极矮迷你浮窗（height <= 290px）：压紧并收起次要磁盘/状态栏 */
+.desk-shell.is-short-window .metric-value {
+  font-size: 16px;
+}
+
+.desk-shell.is-short-window .mini-chart-wrap {
+  height: 15px;
+}
+
+.desk-shell.is-short-window .mini-chart-wrap.is-tall {
+  height: 18px;
+}
+
+.desk-shell.is-short-window .disk-summary-card,
+.desk-shell.is-short-window .sys-meta-bar {
+  display: none;
+}
+
+/* 极简迷你模式（<= 220px 宽 或 <= 170px 高，例如 244x66）：隐藏静态标题栏（悬停浮出控制胶囊），单行指标 + 单行网速 */
+.desk-shell.is-micro {
+  border-radius: 10px;
+}
+
+.desk-shell.is-micro .desk-panel {
+  padding: 5px;
+  gap: 3px;
+  border-radius: 10px;
+}
+
+.desk-shell.is-micro .desk-header {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 30;
+  padding: 2px 4px;
+  gap: 2px;
+  border-radius: 7px;
+  background: var(--surface-modal);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.desk-shell.is-micro .desk-header .header-brand {
+  display: none;
+}
+
+.desk-shell.is-micro:hover .desk-header,
+.desk-shell.is-micro:focus-within .desk-header,
+.desk-shell.is-micro.is-settings-open .desk-header {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.desk-shell.is-micro .icon-btn {
+  width: 18px;
+  height: 18px;
+}
+
+.desk-shell.is-micro .pane-overview,
+.desk-shell.is-micro .kpi-grid {
+  gap: 3px;
+}
+
+.desk-shell.is-micro .metric-card {
+  border-radius: 7px;
+}
+
+.desk-shell.is-micro .kpi-grid .metric-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 4px;
+  row-gap: 2px;
+  padding: 3px 7px;
+}
+
+.desk-shell.is-micro .kpi-grid .card-head {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.desk-shell.is-micro .kpi-grid .card-value-row {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: flex-end;
+}
+
+.desk-shell.is-micro .kpi-grid .progress-track {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 3px;
+}
+
+.desk-shell.is-micro .card-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.desk-shell.is-micro .card-label {
+  font-size: 11px;
+}
+
+.desk-shell.is-micro .metric-value {
+  font-size: 13px;
+  line-height: 1.15;
+}
+
+.desk-shell.is-micro .card-sub-chip,
+.desk-shell.is-micro .metric-peak,
+.desk-shell.is-micro .mini-chart-wrap,
+.desk-shell.is-micro .net-card .card-head,
+.desk-shell.is-micro .disk-summary-card,
+.desk-shell.is-micro .sys-meta-bar {
+  display: none;
+}
+
+.desk-shell.is-micro .net-card {
+  padding: 3px 8px;
+}
+
+.desk-shell.is-micro .net-readouts {
+  padding: 0;
+}
+
+.desk-shell.is-micro .net-dir {
+  font-size: 10px;
+}
+
+.desk-shell.is-micro .net-speed {
+  font-size: 11px;
+}
+
+.desk-shell.is-micro .settings-popover {
+  top: 4px;
+  right: 4px;
+  width: calc(100% - 8px);
+  max-height: calc(100% - 8px);
+}

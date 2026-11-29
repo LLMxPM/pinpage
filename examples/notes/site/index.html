@@ -1,86 +1,354 @@
-<!-- 功能：在单窗切换或同屏使用便签和待办，提供轻量外观设置与本地保存反馈。 -->
+<!--
+  文件功能：PinPage 桌面自由草稿纸、汇总便签与待办工具的 HTML 主入口。
+  说明：
+  1. 顶栏合并草稿控制与全局工具，所有图标采用统一线性 SVG。
+  2. 便签支持卡片列表概览与全高二级沉浸详情页，解决紧凑桌面高度下的阅读与编辑拥挤问题。
+-->
 <!doctype html>
-<html lang="zh-CN" data-theme="paper" data-view="notes">
+<html lang="zh-CN">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>便签与待办</title>
-    <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./base.css" />
-    <link rel="stylesheet" href="./tasks.css" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>桌面草稿纸 · 便签与待办</title>
+    <link rel="stylesheet" href="./themes.css" />
+    <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main class="notebook" aria-label="便签与待办">
-      <header class="toolbar">
-        <nav aria-label="内容视图">
-          <button data-view-button="notes" aria-pressed="true">便签</button
-          ><button data-view-button="tasks" aria-pressed="false">待办</button
-          ><button data-view-button="both" aria-pressed="false">同屏</button>
-        </nav>
-        <button id="open-settings" aria-label="外观设置" title="外观设置">⚙</button>
-      </header>
-      <div class="panes">
-        <section id="note-pane" class="pane" aria-label="便签">
-          <div class="pane-heading">
-            <span>随手记</span><span id="note-save-status" role="status">自动保存在本地</span>
+    <main class="desk-shell" data-theme="glass-light" aria-label="桌面记录工具">
+      <div class="desk-panel">
+        <!-- 单行合并顶栏 -->
+        <header class="desk-header">
+          <div class="header-brand">
+            <span id="brandIconSlot" class="brand-badge" aria-hidden="true"></span>
+            <h1 class="brand-title">随手记</h1>
+            <span id="draftMeta" class="pane-meta"></span>
+            <span id="saveIndicator" class="save-badge" hidden>保存中</span>
           </div>
-          <label class="sr-only" for="note-title">便签标题</label
-          ><input
-            id="note-title"
-            class="note-title"
-            maxlength="60"
-            placeholder="给灵感一个标题"
-          /><label class="sr-only" for="note-content">便签内容</label
-          ><textarea id="note-content" maxlength="10000" placeholder="记下此刻的想法…"></textarea>
-          <footer><span id="note-count">0 / 10000</span></footer>
+
+          <div class="header-actions">
+            <button
+              id="clearDraftBtn"
+              class="mini-btn hover-reveal"
+              type="button"
+              title="清空整张草稿纸"
+              hidden
+            >
+              清空
+            </button>
+            <button
+              id="toggleDraftFoldBtn"
+              class="mini-btn"
+              type="button"
+              title="收起或展开草稿纸"
+              aria-expanded="true"
+            >
+              收起草稿
+            </button>
+            <span class="header-divider" aria-hidden="true"></span>
+            <button
+              id="toggleSearchBtn"
+              class="icon-btn"
+              type="button"
+              title="搜索待办与便签"
+              aria-label="搜索待办与便签"
+              aria-expanded="false"
+            ></button>
+            <button
+              id="cycleThemeBtn"
+              class="icon-btn"
+              type="button"
+              title="切换外观主题（浅色磨砂 / 深色磨砂 / 暖黄便签）"
+              aria-label="切换外观主题"
+            ></button>
+            <button
+              id="toggleMenuBtn"
+              class="icon-btn"
+              type="button"
+              title="备份与恢复"
+              aria-label="备份与恢复菜单"
+              aria-expanded="false"
+            ></button>
+          </div>
+        </header>
+
+        <!-- 按需展开的搜索栏 -->
+        <div id="searchBar" class="search-bar" hidden>
+          <input
+            id="searchInput"
+            class="search-input"
+            type="search"
+            placeholder="搜索待办或便签..."
+            aria-label="搜索待办或便签"
+          />
+          <button id="clearSearchBtn" class="mini-btn" type="button">清除</button>
+        </div>
+
+        <!-- 备份与导入弹出菜单 -->
+        <div id="dataMenu" class="data-menu" role="menu" hidden>
+          <button id="exportJsonBtn" class="menu-item" type="button" role="menuitem">
+            导出 JSON 备份
+          </button>
+          <button id="copyJsonBtn" class="menu-item" type="button" role="menuitem">
+            复制备份 JSON
+          </button>
+          <button id="importJsonBtn" class="menu-item" type="button" role="menuitem">
+            从 JSON 恢复数据
+          </button>
+          <input
+            id="importFileInput"
+            type="file"
+            accept=".json,application/json"
+            hidden
+            aria-hidden="true"
+          />
+        </div>
+
+        <!-- 主工作区 -->
+        <section class="workspace" id="workspace">
+          <!-- 左/上区：整张自由草稿纸 -->
+          <section class="pane pane-draft" id="draftPane" aria-label="自由草稿纸">
+            <div class="draft-body" id="draftBody">
+              <textarea
+                id="draftTextarea"
+                class="draft-textarea"
+                placeholder="随手写下任何想法…&#10;选中文本或停在某行时，右下角会出现「转待办 / 归便签」操作。"
+                aria-label="自由草稿输入区"
+                spellcheck="false"
+              ></textarea>
+
+              <!-- 悬浮流转胶囊：仅在选区或聚焦非空行时出现 -->
+              <div id="draftFloatingBar" class="draft-floating-bar" hidden>
+                <span id="selectionHint" class="selection-hint"></span>
+                <button
+                  id="toTodoBtn"
+                  class="action-btn action-primary"
+                  type="button"
+                  title="转为待办并从草稿移除（Ctrl+Enter）"
+                >
+                  + 转待办
+                </button>
+                <button
+                  id="toNoteBtn"
+                  class="action-btn"
+                  type="button"
+                  title="归入汇总便签并从草稿移除（Ctrl+Shift+S）"
+                >
+                  归便签
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 右/下区：待办清单、汇总便签列表、便签二级详情页 -->
+          <section class="pane pane-organized" aria-label="待办与汇总便签">
+            <div id="organizedHead" class="pane-head organized-head">
+              <div class="tab-switch" role="tablist" aria-label="整理结果视图">
+                <button
+                  id="tabTodoBtn"
+                  class="tab-btn is-active"
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  aria-controls="todoPanel"
+                >
+                  待办 <span id="todoCountBadge" class="count-pill">0</span>
+                </button>
+                <button
+                  id="tabNotesBtn"
+                  class="tab-btn"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  aria-controls="notesPanel"
+                >
+                  便签 <span id="notesCountBadge" class="count-pill">0</span>
+                </button>
+              </div>
+
+              <!-- 待办专属头部动作 -->
+              <div id="todoFilterGroup" class="pane-head-actions">
+                <button
+                  id="toggleQuickTodoBtn"
+                  class="icon-btn-sm"
+                  type="button"
+                  title="直接新增一条待办"
+                  aria-label="直接新增待办"
+                  aria-expanded="false"
+                ></button>
+                <button
+                  id="toggleTodoFilterBtn"
+                  class="mini-btn"
+                  type="button"
+                  title="切换显示未完成或全部"
+                >
+                  未完成
+                </button>
+                <button
+                  id="clearDoneTodosBtn"
+                  class="mini-btn"
+                  type="button"
+                  title="清理已完成待办"
+                  hidden
+                >
+                  清已完
+                </button>
+              </div>
+
+              <!-- 便签专属头部动作 -->
+              <div id="notesHeaderActions" class="pane-head-actions" hidden>
+                <button id="addEmptyNoteBtn" class="mini-btn" type="button" title="新建汇总便签">
+                  + 新建
+                </button>
+              </div>
+            </div>
+
+            <!-- 待办面板 -->
+            <div
+              id="todoPanel"
+              class="organized-panel"
+              role="tabpanel"
+              aria-labelledby="tabTodoBtn"
+            >
+              <form id="quickTodoForm" class="quick-add-form" hidden>
+                <input
+                  id="quickTodoInput"
+                  class="quick-add-input"
+                  type="text"
+                  maxlength="300"
+                  placeholder="输入待办后回车添加（Esc 收起）…"
+                  aria-label="直接添加待办"
+                />
+                <button class="mini-btn action-primary" type="submit">添加</button>
+              </form>
+              <div id="todoList" class="scroll-list" tabindex="0" aria-label="待办列表"></div>
+            </div>
+
+            <!-- 汇总便签一级列表面板 -->
+            <div
+              id="notesPanel"
+              class="organized-panel"
+              role="tabpanel"
+              aria-labelledby="tabNotesBtn"
+              hidden
+            >
+              <div id="notesList" class="scroll-list" tabindex="0" aria-label="汇总便签列表"></div>
+            </div>
+
+            <!-- 汇总便签二级详情/编辑全高页面 -->
+            <div id="noteDetailPanel" class="note-detail-panel" hidden>
+              <div class="detail-head">
+                <button
+                  id="noteDetailBackBtn"
+                  class="mini-btn detail-back-btn"
+                  type="button"
+                  title="返回便签列表（Esc）"
+                >
+                  返回
+                </button>
+                <div
+                  id="detailColorDots"
+                  class="color-dots"
+                  role="group"
+                  aria-label="便签颜色标签"
+                ></div>
+                <div class="detail-actions">
+                  <button
+                    id="detailPinBtn"
+                    class="item-icon-btn"
+                    type="button"
+                    title="置顶便签"
+                    aria-label="置顶便签"
+                  ></button>
+                  <button
+                    id="detailCopyBtn"
+                    class="item-icon-btn"
+                    type="button"
+                    title="复制正文"
+                    aria-label="复制正文"
+                  ></button>
+                  <button
+                    id="detailReturnBtn"
+                    class="item-icon-btn"
+                    type="button"
+                    title="放回草稿纸"
+                    aria-label="放回草稿纸"
+                  ></button>
+                  <button
+                    id="detailDeleteBtn"
+                    class="item-icon-btn is-danger"
+                    type="button"
+                    title="删除便签"
+                    aria-label="删除便签"
+                  ></button>
+                </div>
+              </div>
+              <div class="detail-editor-wrap">
+                <input
+                  id="noteDetailTitle"
+                  class="detail-title-input"
+                  type="text"
+                  maxlength="80"
+                  placeholder="便签标题（留空将自动取正文首行）"
+                  aria-label="便签标题"
+                />
+                <textarea
+                  id="noteDetailBody"
+                  class="detail-body-textarea"
+                  placeholder="写下便签正文，实时自动保存…"
+                  aria-label="便签正文"
+                  spellcheck="false"
+                ></textarea>
+              </div>
+            </div>
+          </section>
         </section>
-        <section id="task-pane" class="pane" aria-label="待办清单">
-          <div class="pane-heading">
-            <h1>待办清单</h1>
-            <span id="task-progress" role="status"></span>
+
+        <!-- 按需弹出的底部悬浮 Toast -->
+        <div id="toastBar" class="toast-bar" role="status" aria-live="polite" hidden>
+          <span id="statusText" class="status-text"></span>
+          <button id="undoBtn" class="undo-btn" type="button" hidden>撤销</button>
+        </div>
+
+        <!-- 归入便签独立模态弹层 -->
+        <div id="archiveOverlay" class="modal-overlay" hidden>
+          <div
+            id="archivePopover"
+            class="archive-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="archiveDialogTitle"
+          >
+            <div class="archive-popover-head">
+              <span id="archiveDialogTitle">归入汇总便签</span>
+              <button id="closeArchiveBtn" class="mini-btn" type="button">取消</button>
+            </div>
+            <div id="archivePreview" class="archive-preview"></div>
+            <div class="archive-section">
+              <label class="archive-label" for="newNoteTitleInput"
+                >新建便签标题（留空取首行）</label
+              >
+              <div class="archive-new-row">
+                <input
+                  id="newNoteTitleInput"
+                  class="text-input"
+                  type="text"
+                  maxlength="60"
+                  placeholder="输入标题或直接点右侧新建"
+                />
+                <button id="confirmNewNoteBtn" class="action-btn action-primary" type="button">
+                  新建并归入
+                </button>
+              </div>
+            </div>
+            <div id="appendNoteSection" class="archive-section" hidden>
+              <div class="archive-label">或追加到已有便签</div>
+              <div id="appendNoteList" class="append-note-list"></div>
+            </div>
           </div>
-          <form id="task-form">
-            <label class="sr-only" for="task-input">新的待办事项</label
-            ><input
-              id="task-input"
-              maxlength="160"
-              placeholder="接下来要做什么？"
-              required
-              autocomplete="off"
-            /><button id="add-task" type="submit" class="primary">添加</button>
-          </form>
-          <div class="task-tools">
-            <label><input id="hide-completed" type="checkbox" />隐藏已完成</label
-            ><button id="clear-completed">清理已完成</button>
-          </div>
-          <ul id="tasks" aria-label="待办事项" tabindex="0"></ul>
-          <p id="empty-hint" class="empty-hint">暂无待办，开始添加第一件事吧</p>
-          <footer class="task-footer">
-            <span id="task-save-status" role="status">自动保存在本地</span
-            ><button id="undo-task" hidden>撤销删除</button>
-          </footer>
-        </section>
+        </div>
       </div>
     </main>
-    <dialog id="settings-dialog" aria-labelledby="settings-title">
-      <div class="dialog-heading">
-        <h2 id="settings-title">便签外观</h2>
-        <button id="close-settings" aria-label="关闭设置">×</button>
-      </div>
-      <label for="theme">配色</label
-      ><select id="theme">
-        <option value="paper">暖纸</option>
-        <option value="sage">苔绿</option>
-        <option value="dark">深色</option></select
-      ><label for="font-size">正文字号</label
-      ><select id="font-size">
-        <option value="14">14</option>
-        <option value="16">16</option>
-        <option value="18">18</option>
-        <option value="20">20</option>
-      </select>
-      <p id="preferences-status" role="status">设置自动保存</p>
-    </dialog>
+
     <script type="module" src="./app.js"></script>
   </body>
 </html>

@@ -48,22 +48,12 @@ pub fn remote(cli: &Cli, command: &Presets) -> Result<(&'static str, Value, bool
             Some(name),
             *apply_position,
         ),
-        Presets::Apply { target, preset_id } => (
-            "window.presets.apply",
-            target,
-            preset_id,
-            None,
-            None,
-            None,
-        ),
-        Presets::Delete { target, preset_id } => (
-            "window.presets.delete",
-            target,
-            preset_id,
-            None,
-            None,
-            None,
-        ),
+        Presets::Apply { target, preset_id } => {
+            ("window.presets.apply", target, preset_id, None, None, None)
+        }
+        Presets::Delete { target, preset_id } => {
+            ("window.presets.delete", target, preset_id, None, None, None)
+        }
     };
     if cli.expected_instance.is_none() {
         return Err(Failure::new(

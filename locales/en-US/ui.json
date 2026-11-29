@@ -222,22 +222,20 @@
   "examples": {
     "title": "Samples",
     "timer": "Time tools",
-    "notes": "Notes & tasks",
+    "notes": "Scratchpad & notes",
+    "weather": "Desktop weather",
+    "stocks": "Market watch",
     "folder": "Folder",
     "systemMonitor": "System monitor",
     "add": "Add",
     "addAria": "Add {name} sample",
-    "stocks": "Market watch",
-    "calendar": "Calendar & countdown",
-    "kanban": "Kanban board",
     "descriptions": {
-      "timer": "Focus timer, clock and stopwatch",
-      "notes": "Capture thoughts and track tasks",
-      "stocks": "Watchlist quotes and intraday trends",
-      "folder": "Keep a working folder close",
-      "systemMonitor": "Glance at system activity",
-      "calendar": "Today and the dates that matter",
-      "kanban": "Track progress at a glance"
+      "timer": "Focus timer, clock faces and stopwatch",
+      "notes": "Free scratchpad, tasks and summary notes",
+      "weather": "Live weather, hourly curve and 7-day forecast",
+      "stocks": "Watchlist quotes, carousel and intraday trends",
+      "folder": "Multi-root browsing, recent changes and stars",
+      "systemMonitor": "Glance at CPU, memory, network and disks"
     },
     "badges": {
       "offline": "Works offline",

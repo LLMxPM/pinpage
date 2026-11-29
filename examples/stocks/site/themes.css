@@ -1,0 +1,152 @@
+/*
+  文件功能：自选行情桌面小组件三套外观主题色板（浅色磨砂 / 深色磨砂 / 暖黄纸感）与涨跌语义色。
+  说明：严格沿用「随手记」「文件夹」「系统监控」的视觉 token 结构，确保桌面三件套/五件套浑然一体。
+*/
+
+.desk-shell {
+  --outer-bg: 245 247 250;
+  --surface-bg: rgb(255 255 255 / 0.84);
+  --surface-elevated: rgb(255 255 255 / 0.96);
+  --surface-modal: #ffffff;
+  --surface-subtle: rgb(241 245 249 / 0.78);
+  --surface-hover: rgb(226 232 240 / 0.62);
+  --panel-border: rgb(15 23 42 / 0.16);
+  --panel-highlight: inset 0 1px 0 rgb(255 255 255 / 0.88), inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  --slot-bg: rgb(15 23 42 / 0.042);
+  --slot-bg-elevated: rgb(255 255 255 / 0.72);
+  --slot-border: rgb(15 23 42 / 0.085);
+  --track-bg: rgb(15 23 42 / 0.09);
+  --border-color: rgb(15 23 42 / 0.1);
+  --border-strong: rgb(15 23 42 / 0.22);
+  --text-primary: #1e293b;
+  --text-secondary: #526074;
+  --text-muted: #7c8b9e;
+  --accent: #2563eb;
+  --accent-soft: rgb(37 99 235 / 0.12);
+  --accent-text: #ffffff;
+  --brand-color: #e11d48;
+  --brand-soft: rgb(225 29 72 / 0.12);
+  --brand-glow: rgb(225 29 72 / 0.08);
+
+  --ok: #059669;
+  --ok-soft: rgb(5 150 105 / 0.14);
+  --warn: #d97706;
+  --warn-soft: rgb(217 119 6 / 0.15);
+  --danger: #dc2626;
+  --danger-soft: rgb(220 38 38 / 0.14);
+  --grid-line: rgb(15 23 42 / 0.08);
+
+  /* 默认红涨绿跌 */
+  --rise-color: #dc2626;
+  --rise-soft: rgb(220 38 38 / 0.13);
+  --fall-color: #059669;
+  --fall-soft: rgb(5 150 105 / 0.13);
+  --flat-color: #64748b;
+  --flat-soft: rgb(100 116 139 / 0.12);
+
+  --shadow-sm: 0 2px 10px rgb(15 23 42 / 0.07);
+  --shadow-md: 0 8px 24px rgb(15 23 42 / 0.14);
+}
+
+.desk-shell[data-theme='glass-dark'] {
+  --outer-bg: 15 23 42;
+  --surface-bg: rgb(22 30 46 / 0.85);
+  --surface-elevated: rgb(34 45 66 / 0.96);
+  --surface-modal: #1e293b;
+  --surface-subtle: rgb(38 49 71 / 0.78);
+  --surface-hover: rgb(51 65 85 / 0.7);
+  --panel-border: rgb(255 255 255 / 0.17);
+  --panel-highlight: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  --slot-bg: rgb(255 255 255 / 0.055);
+  --slot-bg-elevated: rgb(255 255 255 / 0.095);
+  --slot-border: rgb(255 255 255 / 0.095);
+  --track-bg: rgb(255 255 255 / 0.11);
+  --border-color: rgb(255 255 255 / 0.12);
+  --border-strong: rgb(255 255 255 / 0.24);
+  --text-primary: #f1f5f9;
+  --text-secondary: #b8c4d6;
+  --text-muted: #8494aa;
+  --accent: #60a5fa;
+  --accent-soft: rgb(96 165 250 / 0.18);
+  --accent-text: #0f172a;
+  --brand-color: #fb7185;
+  --brand-soft: rgb(251 113 133 / 0.18);
+  --brand-glow: rgb(251 113 133 / 0.11);
+
+  --ok: #34d399;
+  --ok-soft: rgb(52 211 153 / 0.18);
+  --warn: #fbbf24;
+  --warn-soft: rgb(251 191 36 / 0.18);
+  --danger: #f87171;
+  --danger-soft: rgb(248 113 113 / 0.18);
+  --grid-line: rgb(255 255 255 / 0.09);
+
+  --rise-color: #f87171;
+  --rise-soft: rgb(248 113 113 / 0.18);
+  --fall-color: #34d399;
+  --fall-soft: rgb(52 211 153 / 0.18);
+  --flat-color: #94a3b8;
+  --flat-soft: rgb(148 163 184 / 0.16);
+
+  --shadow-sm: 0 4px 16px rgb(0 0 0 / 0.28);
+  --shadow-md: 0 10px 28px rgb(0 0 0 / 0.45);
+}
+
+.desk-shell[data-theme='paper-warm'] {
+  --outer-bg: 247 240 220;
+  --surface-bg: rgb(254 249 234 / 0.9);
+  --surface-elevated: rgb(255 252 242 / 0.98);
+  --surface-modal: #fffcf2;
+  --surface-subtle: rgb(244 235 211 / 0.82);
+  --surface-hover: rgb(232 218 184 / 0.65);
+  --panel-border: rgb(120 90 40 / 0.22);
+  --panel-highlight: inset 0 1px 0 rgb(255 253 245 / 0.86), inset 0 0 0 1px rgb(255 252 242 / 0.36);
+  --slot-bg: rgb(120 90 40 / 0.06);
+  --slot-bg-elevated: rgb(255 252 242 / 0.8);
+  --slot-border: rgb(120 90 40 / 0.12);
+  --track-bg: rgb(120 90 40 / 0.12);
+  --border-color: rgb(120 90 40 / 0.15);
+  --border-strong: rgb(120 90 40 / 0.28);
+  --text-primary: #3b2f1e;
+  --text-secondary: #6b5940;
+  --text-muted: #938063;
+  --accent: #b45309;
+  --accent-soft: rgb(180 83 9 / 0.12);
+  --accent-text: #ffffff;
+  --brand-color: #c2410c;
+  --brand-soft: rgb(194 65 12 / 0.12);
+  --brand-glow: rgb(194 65 12 / 0.08);
+
+  --ok: #047857;
+  --ok-soft: rgb(4 120 87 / 0.14);
+  --warn: #d97706;
+  --warn-soft: rgb(217 119 6 / 0.16);
+  --danger: #b91c1c;
+  --danger-soft: rgb(185 28 28 / 0.14);
+  --grid-line: rgb(120 90 40 / 0.1);
+
+  --rise-color: #c2410c;
+  --rise-soft: rgb(194 65 12 / 0.14);
+  --fall-color: #047857;
+  --fall-soft: rgb(4 120 87 / 0.14);
+  --flat-color: #78716c;
+  --flat-soft: rgb(120 113 108 / 0.12);
+
+  --shadow-sm: 0 2px 10px rgb(80 55 20 / 0.08);
+  --shadow-md: 0 8px 24px rgb(80 55 20 / 0.16);
+}
+
+/* 绿涨红跌映射 */
+.desk-shell[data-colors='greenUp'] {
+  --up-color: var(--fall-color);
+  --up-soft: var(--fall-soft);
+  --down-color: var(--rise-color);
+  --down-soft: var(--rise-soft);
+}
+
+.desk-shell[data-colors='redUp'] {
+  --up-color: var(--rise-color);
+  --up-soft: var(--rise-soft);
+  --down-color: var(--fall-color);
+  --down-soft: var(--fall-soft);
+}

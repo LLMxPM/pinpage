@@ -56,14 +56,11 @@
   "names": {
     "example": "时间工具",
     "webPage": "网页",
-    "notes": "便签与待办",
-    "checklist": "便签与待办",
-    "clock": "时间工具",
-    "folder": "文件夹",
-    "systemMonitor": "系统监控",
+    "notes": "随手便签",
+    "weather": "桌面天气",
     "stocks": "自选行情",
-    "calendar": "日历与倒数日",
-    "kanban": "轻量看板"
+    "folder": "文件夹",
+    "systemMonitor": "系统监控"
   },
   "restore": {
     "title": "正在恢复页面数据",

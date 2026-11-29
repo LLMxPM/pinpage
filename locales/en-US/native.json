@@ -56,14 +56,11 @@
   "names": {
     "example": "Time tools",
     "webPage": "Web page",
-    "notes": "Notes & tasks",
-    "checklist": "Notes & tasks",
-    "clock": "Time tools",
-    "folder": "Folder",
-    "systemMonitor": "System monitor",
+    "notes": "Scratchpad & notes",
+    "weather": "Desktop weather",
     "stocks": "Market watch",
-    "calendar": "Calendar & countdown",
-    "kanban": "Kanban board"
+    "folder": "Folder",
+    "systemMonitor": "System monitor"
   },
   "restore": {
     "title": "Restoring page data",

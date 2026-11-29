@@ -1,0 +1,446 @@
+/*
+  文件功能：自选行情设置弹出面板与四档桌面模式断点样式。
+  说明：四档互不重叠：桌面标准（380x460）、桌面紧凑纯列表（300x360）、置顶单标分时（300x200）、极简双标角标（244x66）。
+*/
+
+.settings-popover {
+  position: absolute;
+  top: 38px;
+  right: 10px;
+  z-index: 45;
+  width: 266px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 48px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface-modal);
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  box-shadow: var(--shadow-md);
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.settings-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.settings-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.settings-hint {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.toggle-pill {
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  text-align: center;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.toggle-pill:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.toggle-pill.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.setting-inline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.setting-row-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.add-form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.symbol-input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 11px;
+  outline: none;
+}
+
+.symbol-input:focus {
+  border-color: var(--accent);
+}
+
+.watchlist-manager {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 132px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.watch-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  border: 1px solid transparent;
+}
+
+.watch-item.is-focused {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.watch-pick-btn {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 11px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.watch-ops {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+/* 顶部单标分时栏内联报价胶囊（默认隐藏，仅在置顶分时模式下呈现） */
+.subbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.subbar-price-pill {
+  display: none;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--flat-soft);
+  color: var(--flat-color);
+}
+
+.subbar-price-pill[data-direction='up'] {
+  background: var(--up-soft);
+  color: var(--up-color);
+}
+
+.subbar-price-pill[data-direction='down'] {
+  background: var(--down-soft);
+  color: var(--down-color);
+}
+
+/* 极简迷你面板（仅 micro 断点激活） */
+.micro-board {
+  display: none;
+}
+
+/* 0. 桌面双栏模式（>= 560px 宽，例如 680x460）：左右分栏联动，顶栏切回简洁标题 */
+.desk-shell.is-split .header-mode-tabs {
+  display: none;
+}
+
+.desk-shell.is-split .brand-title {
+  display: block;
+}
+
+.desk-shell.is-split .workspace {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.92fr) minmax(0, 1.18fr);
+  gap: 0;
+}
+
+.desk-shell.is-split #listPane {
+  padding-right: 9px;
+  border-right: 1px solid var(--slot-border);
+}
+
+.desk-shell.is-split #trendPane {
+  padding-left: 10px;
+}
+
+.desk-shell.is-split .pane {
+  height: 100%;
+}
+
+/* 1. 紧凑单栏微调（330x420 等中等宽度/高度）：适当收紧间距，保持顶部自选/分时可切换 */
+.desk-shell.is-compact .desk-panel {
+  padding: 7px 8px;
+  gap: 5px;
+}
+
+.desk-shell.is-compact .icon-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.desk-shell.is-compact .focus-card {
+  padding: 6px 8px;
+  gap: 3px;
+}
+
+.desk-shell.is-compact .focus-price {
+  font-size: 18px;
+}
+
+.desk-shell.is-compact .mini-spark-wrap {
+  height: 22px;
+}
+
+.desk-shell.is-compact .quote-row {
+  padding: 5px 8px;
+}
+
+/* 2. 置顶单标分时浮窗（300x200）：隐藏顶部切换、大价卡片与 KV，直接呈现单标分时图 */
+.desk-shell.is-focus-chart .desk-panel {
+  padding: 7px 8px;
+  gap: 4px;
+}
+
+.desk-shell.is-focus-chart .header-mode-tabs {
+  display: none;
+}
+
+.desk-shell.is-focus-chart .brand-title {
+  display: block;
+  font-size: 12px;
+}
+
+.desk-shell.is-focus-chart .icon-btn {
+  width: 22px;
+  height: 22px;
+}
+
+.desk-shell.is-focus-chart #trendHeroCard,
+.desk-shell.is-focus-chart #trendSymbolCode,
+.desk-shell.is-focus-chart #selectedTime,
+.desk-shell.is-focus-chart .chart-head {
+  display: none;
+}
+
+.desk-shell.is-focus-chart .subbar-row {
+  padding: 3px 6px;
+}
+
+.desk-shell.is-focus-chart .subbar-price-pill {
+  display: inline-flex;
+}
+
+.desk-shell.is-focus-chart .chart-card {
+  padding: 5px 7px;
+  min-height: 90px;
+}
+
+.desk-shell.is-focus-chart .chart-stage {
+  min-height: 68px;
+}
+
+/* 超窄窗（< 210px）：隐藏涨跌额辅数 */
+.desk-shell.is-ultra-narrow .focus-change {
+  display: none;
+}
+
+/* 3. 极简迷你角标模式（<= 220px 宽 或 <= 110px 高，例如 244x66） */
+.desk-shell.is-micro {
+  border-radius: 10px;
+}
+
+.desk-shell.is-micro .desk-panel {
+  padding: 5px;
+  gap: 3px;
+  border-radius: 10px;
+}
+
+.desk-shell.is-micro .desk-header {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 30;
+  padding: 2px 4px;
+  gap: 2px;
+  border-radius: 7px;
+  background: var(--surface-modal);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.desk-shell.is-micro .desk-header .header-brand {
+  display: none;
+}
+
+.desk-shell.is-micro:hover .desk-header,
+.desk-shell.is-micro:focus-within .desk-header,
+.desk-shell.is-micro.is-settings-open .desk-header {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.desk-shell.is-micro .icon-btn {
+  width: 18px;
+  height: 18px;
+}
+
+.desk-shell.is-micro .status-banner,
+.desk-shell.is-micro .workspace {
+  display: none !important;
+}
+
+.desk-shell.is-micro .micro-board {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.micro-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.micro-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: var(--slot-bg);
+  border: 1px solid transparent;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.micro-cell.is-focused {
+  background: var(--slot-bg-elevated);
+  border-color: var(--accent);
+}
+
+.micro-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.micro-name {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.micro-pct {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--flat-color);
+  flex-shrink: 0;
+}
+
+.micro-price {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+.micro-cell[data-direction='up'] .micro-pct,
+.micro-cell[data-direction='up'] .micro-price {
+  color: var(--up-color);
+}
+
+.micro-cell[data-direction='down'] .micro-pct,
+.micro-cell[data-direction='down'] .micro-price {
+  color: var(--down-color);
+}
+
+.micro-footer-bar {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--slot-bg);
+  border: 1px solid transparent;
+  font-size: 10px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+.desk-shell.is-micro .settings-popover {
+  top: 4px;
+  right: 4px;
+  width: calc(100% - 8px);
+  max-height: calc(100% - 8px);
+}

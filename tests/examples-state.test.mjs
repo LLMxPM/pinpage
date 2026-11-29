@@ -1,4 +1,4 @@
-// 功能：验证示例合并的数据迁移、休眠计时、日期边界、看板约束与行情本地排序。
+// 功能：验证内置示例的时间计算、随手便签流转、系统监控格式化/采样与天气/行情清洗逻辑。
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -8,12 +8,30 @@ import {
   elapsedAt,
   restoreStopwatch,
   formatDuration,
-} from '../examples/timer/site/time-state.js';
-import { normalizeTasks } from '../examples/notes/site/task-state.js';
-import { sampleIsFresh } from '../examples/system-monitor/site/sample-state.js';
-import { parseDateOnly, daysUntil, normalizeEvents } from '../examples/calendar/site/date-state.js';
-import { normalizeCards, moveCard } from '../examples/kanban/site/board-state.js';
-import { visibleSymbols } from '../examples/stocks/site/list-model.js';
+} from '../examples/timer/site/modules/time-state.js';
+import {
+  createDefaultState,
+  extractDraftSlice,
+  splitNonEmptyLines,
+  convertSliceToTodos,
+  archiveSliceToNewNote,
+  getVisibleTodos,
+  getVisibleNotes,
+} from '../examples/notes/site/modules/model.js';
+import {
+  formatBytes,
+  formatNetRate,
+  formatSampleAge,
+  classifyLoadLevel,
+  filterVisibleDisks,
+  createHistoryTracker,
+} from '../examples/system-monitor/site/modules/model.js';
+import {
+  beijingDateParts,
+  parseTencentCityList,
+  parseTencentWeather,
+} from '../examples/weather/site/modules/provider.js';
+import { visibleSymbols } from '../examples/stocks/site/modules/list-model.js';
 
 test('旧计时状态保留截止时间，休眠到期只结算一次且保留休息类型', () => {
   const old = { duration: 300000, remaining: 300000, deadline: 123456789 };
@@ -46,75 +64,125 @@ test('损坏计时输入回退，秒表跨重载补算且时间回拨不会变�
   assert.equal(formatDuration(1), '00:01');
 });
 
-test('旧待办迁移稳定标识并过滤非法输入，完成状态和文本边界保持一致', () => {
-  const raw = [
-    { text: '  第一件  ', done: true },
-    { id: 'same', text: '第二件' },
-    { id: 'same', text: '第三件' },
-    { text: ' ' },
-    { text: 12 },
-  ];
-  const restored = normalizeTasks(raw);
-  assert.equal(restored.length, 3);
-  assert.equal(restored[0].text, '第一件');
-  assert.equal(restored[0].done, true);
-  assert.equal(new Set(restored.map((item) => item.id)).size, 3);
-  assert.deepEqual(normalizeTasks(restored), restored);
-  assert.equal(
-    normalizeTasks(Array.from({ length: 150 }, () => ({ text: 'x'.repeat(200) }))).length,
-    100,
-  );
-  assert.equal(normalizeTasks([{ text: 'x'.repeat(200) }])[0].text.length, 160);
-});
-
-test('成功读到旧缓存、异常未来采样及缺失时间戳都不能显示实时', () => {
-  assert.equal(sampleIsFresh(10000, 13000), true);
-  assert.equal(sampleIsFresh(10000, 16000), false);
-  assert.equal(sampleIsFresh(20000, 10000), false);
-  assert.equal(sampleIsFresh(null, 10000), false);
-});
-
-test('日期计算拒绝回绕，跨闰日、年末及本地夏令时仍按日历日计数', () => {
-  for (const value of ['2026-02-29', '2026-02-30', '2026-13-01', '2026-1-01', null])
-    assert.equal(parseDateOnly(value), null);
-  assert.equal(daysUntil('2028-03-01', new Date(2028, 1, 28, 23, 59)), 2);
-  assert.equal(daysUntil('2027-01-01', new Date(2026, 11, 31, 23, 59)), 1);
-  assert.equal(daysUntil('2026-11-15', new Date(2026, 10, 15)), 0);
-  const previous = process.env.TZ;
-  try {
-    process.env.TZ = 'America/New_York';
-    assert.equal(daysUntil('2026-03-09', new Date(2026, 2, 8)), 1);
-    assert.equal(daysUntil('2026-11-02', new Date(2026, 9, 31)), 2);
-  } finally {
-    if (previous === undefined) delete process.env.TZ;
-    else process.env.TZ = previous;
-  }
-});
-
-test('日期事件和看板恢复限制容量、修复重复标识并拒绝非法状态流转', () => {
-  const events = normalizeEvents([
-    { id: 'x', title: '日期', date: '2026-11-15' },
-    { id: 'x', title: '重复标识', date: '2026-12-01' },
-    { title: '坏日期', date: '2026-02-30' },
+test('随手便签提取选区与光标行，转待办与归便签后清理原草稿并按规则排序', () => {
+  assert.deepEqual(splitNonEmptyLines('- 第一项\n2. 第二项\n[ ] 第三项\n  '), [
+    '第一项',
+    '第二项',
+    '第三项',
   ]);
-  assert.equal(events.length, 2);
-  assert.notEqual(events[0].id, events[1].id);
-  assert.equal(
-    normalizeEvents(Array.from({ length: 10 }, () => ({ title: '日子', date: '2026-11-15' })))
-      .length,
-    3,
+  const text = '第一行\n- 第二行\n第三行';
+  const lineSlice = extractDraftSlice(text, 7, 7);
+  assert.equal(lineSlice.text, '- 第二行');
+  assert.equal(lineSlice.isLineFallback, true);
+
+  const state = createDefaultState();
+  state.draft.text = '- 买牛奶\n- 回邮件\n保留备注';
+  const slice = extractDraftSlice(state.draft.text, 0, 11);
+  const added = convertSliceToTodos(state, slice);
+  assert.equal(added, 2);
+  assert.equal(state.draft.text, '保留备注');
+  assert.equal(state.activeTab, 'todo');
+
+  const noteSlice = extractDraftSlice(state.draft.text, 0, 4);
+  const createdNote = archiveSliceToNewNote(state, noteSlice, '');
+  assert.equal(createdNote.title, '保留备注');
+  assert.equal(state.draft.text, '');
+  assert.equal(state.activeTab, 'notes');
+  assert.equal(getVisibleTodos(state, '牛奶').length, 1);
+  assert.equal(getVisibleNotes(state, '保留')[0].id, createdNote.id);
+});
+
+test('系统监控格式化、负载分级、盘符过滤与历史采样窗口汇总保持一致', () => {
+  assert.equal(formatBytes(-1), '--');
+  assert.equal(formatBytes(2 * 1024 ** 3), '2.0 GB');
+  assert.equal(formatNetRate(1024 * 1024, 'bytes'), '1.00 MB/s');
+  assert.equal(formatNetRate(125000, 'bits'), '1.0 Mbps');
+  assert.equal(formatSampleAge(10000, 11000, false), '实时 · 刚刚');
+  assert.equal(formatSampleAge(10000, 20000, false), '10 秒前');
+  assert.equal(formatSampleAge(10000, 11000, true), '已暂停');
+  assert.equal(classifyLoadLevel(95, true), 'danger');
+  assert.equal(classifyLoadLevel(95, false), 'normal');
+  assert.equal(filterVisibleDisks([{ label: 'C:' }, { label: 'D:' }], ['D:']).length, 1);
+
+  const tracker = createHistoryTracker(10);
+  tracker.push({
+    sampledAt: 10000,
+    cpu: { usagePercent: 20 },
+    memory: { usedBytes: 4, totalBytes: 8 },
+    network: { rxBytesPerSec: 100, txBytesPerSec: 50 },
+  });
+  tracker.push({
+    sampledAt: 12000,
+    cpu: { usagePercent: 60 },
+    memory: { usedBytes: 6, totalBytes: 8 },
+    network: { rxBytesPerSec: 300, txBytesPerSec: 150 },
+  });
+  const summary = tracker.getSummary(30, 12000);
+  assert.equal(summary.count, 2);
+  assert.equal(summary.avgCpu, 40);
+  assert.equal(summary.windowPeakCpu, 60);
+  assert.equal(summary.windowPeakRx, 300);
+});
+
+test('桌面天气日期拆解、城市字典去重与报文清洗过滤过期预报并对齐当前整点', () => {
+  const now = Date.parse('2026-11-29T10:15:00+08:00');
+  const bj = beijingDateParts(now);
+  assert.deepEqual(bj, {
+    dateDash: '2026-11-29',
+    dateCompact: '20261129',
+    ymdhCompact: '2026112910',
+    hm: '10:15',
+  });
+
+  const cities = parseTencentCityList({
+    status: 200,
+    data: {
+      1: '安徽,合肥',
+      2: '安徽,合肥',
+      3: '浙江,杭州,余杭',
+      4: '无效条目',
+    },
+  });
+  assert.equal(cities.length, 2);
+  assert.equal(cities[1].county, '余杭');
+
+  const parsed = parseTencentWeather(
+    {
+      status: 200,
+      data: {
+        observe: {
+          degree: '16',
+          weather_short: '多云',
+          weather_code: '01',
+          humidity: '58',
+          wind_direction_name: '东北风',
+          wind_power: '2',
+          update_time: '202611291010',
+        },
+        rise: {
+          0: { time: '20261129', sunrise: '06:40', sunset: '17:10' },
+        },
+        forecast_1h: {
+          0: { update_time: '202611290900', degree: '12', weather_short: '阴', weather_code: '02' },
+          1: { update_time: '202611291000', degree: '15', weather_short: '阴', weather_code: '02' },
+          2: { update_time: '202611291100', degree: '18', weather_short: '晴', weather_code: '00' },
+        },
+        forecast_24h: {
+          0: { time: '2026-11-28', min_degree: '8', max_degree: '14' },
+          1: { time: '2026-11-29', min_degree: '10', max_degree: '19', day_weather_short: '晴' },
+        },
+        air: { aqi: '42', aqi_name: '优', pm25: '21' },
+      },
+    },
+    { id: 'anhui-hefei', province: '安徽', city: '合肥', label: '合肥' },
+    now,
   );
-  const cards = normalizeCards([
-    { id: 'x', title: '任务', status: 'unknown' },
-    { id: 'x', title: '任务二', status: 'doing' },
-  ]);
-  assert.equal(cards[0].status, 'todo');
-  assert.notEqual(cards[0].id, cards[1].id);
-  assert.equal(moveCard(cards[0], -1), false);
-  assert.equal(moveCard(cards[0], 1), true);
-  assert.equal(cards[0].status, 'doing');
-  assert.equal(moveCard(cards[0], 2), false);
-  assert.equal(moveCard({ status: 'unknown' }, 1), false);
+  assert.equal(parsed.observe.degree, 16);
+  assert.equal(parsed.hourly.length, 2);
+  assert.equal(parsed.hourly[0].degree, 16);
+  assert.equal(parsed.daily.length, 1);
+  assert.equal(parsed.daily[0].date, '2026-11-29');
+  assert.equal(parsed.air.aqi, 42);
 });
 
 test('行情过滤按缓存名称和代码，涨幅排序将缺失价放后且不改变自选原序', () => {

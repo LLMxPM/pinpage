@@ -1,7 +1,7 @@
 # 功能：声明 PinPage 桌面应用及系统集成依赖。
 [package]
 name = "pinpage"
-version = "0.3.0"
+version = "0.4.0"
 description = "将计时器、看板和本地工具页固定在桌面上方"
 license = "MIT"
 edition = "2021"

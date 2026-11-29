@@ -1,0 +1,317 @@
+<!-- 功能：天气桌面小组件结构骨架，包含单层磨砂容器、实况核心、逐小时/七日预报及城市管理与设置浮层。 -->
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>天气</title>
+    <link rel="stylesheet" href="./themes.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./popovers.css" />
+    <link rel="stylesheet" href="./responsive.css" />
+  </head>
+  <body>
+    <main
+      id="deskShell"
+      class="desk-shell"
+      data-theme="glass-light"
+      data-glow="true"
+      data-atmosphere="cloudy"
+      aria-label="桌面天气工具"
+    >
+      <div class="desk-panel">
+        <!-- 极简模式右上角轻浮工具 -->
+        <div id="minimalCornerActions" class="minimal-corner-actions" aria-label="快捷操作">
+          <button
+            id="miniCityBtn"
+            class="corner-icon-btn"
+            type="button"
+            aria-label="切换城市"
+            title="切换城市"
+          ></button>
+          <button
+            id="miniRefreshBtn"
+            class="corner-icon-btn"
+            type="button"
+            aria-label="立即刷新"
+            title="立即刷新"
+          ></button>
+          <button
+            id="miniSettingsBtn"
+            class="corner-icon-btn"
+            type="button"
+            aria-label="打开设置"
+            title="打开设置"
+          ></button>
+        </div>
+
+        <!-- 轻量通透顶栏 -->
+        <header class="desk-header">
+          <div class="header-left">
+            <button
+              id="cityTriggerBtn"
+              class="city-trigger-btn"
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              title="切换或搜索城市"
+            >
+              <span id="cityPinIcon" class="btn-icon-slot" aria-hidden="true"></span>
+              <span id="currentCityLabel" class="city-label">北京</span>
+              <span id="cityChevronIcon" class="btn-icon-slot is-small" aria-hidden="true"></span>
+            </button>
+            <span id="headerMeta" class="header-meta"></span>
+          </div>
+          <div class="header-actions">
+            <button
+              id="refreshBtn"
+              class="icon-btn"
+              type="button"
+              aria-label="立即刷新"
+              title="立即刷新"
+            ></button>
+            <button
+              id="themeBtn"
+              class="icon-btn"
+              type="button"
+              aria-label="切换主题"
+              title="切换外观主题"
+            ></button>
+            <button
+              id="settingsBtn"
+              class="icon-btn"
+              type="button"
+              aria-label="工具设置"
+              aria-expanded="false"
+              title="工具设置"
+            ></button>
+          </div>
+        </header>
+
+        <!-- 状态轻提示（报错 / 离线缓存 / 定位结果） -->
+        <div id="noticeBanner" class="notice-banner" role="status" aria-live="polite" hidden></div>
+
+        <!-- 未授权或非宿主引导视图 -->
+        <section id="gateView" class="gate-view" aria-label="连接准备" hidden>
+          <div id="gateIconSlot" class="gate-icon-slot" aria-hidden="true"></div>
+          <h2 id="gateTitle" class="gate-title">连接腾讯天气</h2>
+          <p id="gateDesc" class="gate-desc"></p>
+          <div class="gate-actions">
+            <button id="grantWeatherBtn" class="primary-btn" type="button">授权连接腾讯天气</button>
+            <button id="gateSwitchCityBtn" class="ghost-btn" type="button">先选城市</button>
+          </div>
+        </section>
+
+        <!-- 实况与预报主视图 -->
+        <section id="weatherContent" class="weather-content" aria-label="天气内容" hidden>
+          <!-- 左栏 / 上半区：实况、预警与核心指标 -->
+          <div class="live-column">
+            <button id="alarmPill" class="alarm-pill" type="button" hidden>
+              <span id="alarmIconSlot" class="btn-icon-slot" aria-hidden="true"></span>
+              <span id="alarmText" class="alarm-text"></span>
+            </button>
+
+            <div class="hero-row">
+              <div id="heroIconSlot" class="hero-icon-slot" aria-hidden="true"></div>
+              <div class="hero-main">
+                <div class="temp-line">
+                  <span id="heroTemp" class="hero-temp">--</span>
+                  <span class="hero-unit">°</span>
+                </div>
+                <div class="cond-line">
+                  <span id="heroWeather" class="hero-weather">--</span>
+                  <span id="heroRange" class="hero-range"></span>
+                </div>
+                <div id="miniSubLine" class="mini-sub-line"></div>
+              </div>
+              <div id="heroSunCol" class="hero-sun-col" aria-label="日出日落时间" hidden>
+                <div class="sun-item">
+                  <span id="sunriseIconSlot" class="sun-icon-slot" aria-hidden="true"></span>
+                  <span id="sunriseText">--:--</span>
+                </div>
+                <div class="sun-item">
+                  <span id="sunsetIconSlot" class="sun-icon-slot" aria-hidden="true"></span>
+                  <span id="sunsetText">--:--</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="metrics-row" aria-label="空气与环境指标">
+              <span id="metricAqi" class="metric-chip">AQI --</span>
+              <span id="metricHumidity" class="metric-chip">湿度 --</span>
+              <span id="metricWind" class="metric-chip">风力 --</span>
+            </div>
+
+            <!-- 宽条浮动模式专用简明未来列表 -->
+            <div id="focusCompactList" class="focus-compact-list" aria-label="近期时段预报"></div>
+
+            <!-- 双栏模式下左侧下方显示轻量生活建议 -->
+            <div id="splitTipsStrip" class="split-tips-strip" aria-label="生活提示"></div>
+          </div>
+
+          <!-- 右栏 / 下半区：逐小时温度曲线、七日预报与生活指数 -->
+          <div class="forecast-column">
+            <div class="forecast-tabs" role="tablist" aria-label="预报视图切换">
+              <button class="seg-tab is-active" type="button" role="tab" data-tab="hourly">
+                逐小时
+              </button>
+              <button class="seg-tab" type="button" role="tab" data-tab="daily">7日预报</button>
+              <button class="seg-tab" type="button" role="tab" data-tab="indices">生活指数</button>
+            </div>
+
+            <div id="hourlyPane" class="forecast-pane is-hourly">
+              <div class="section-caption">未来逐小时趋势</div>
+              <div id="hourlyChartHost" class="hourly-chart-host"></div>
+              <div id="hourlyStrip" class="hourly-strip" tabindex="0" aria-label="逐小时明细"></div>
+            </div>
+
+            <div id="dailyPane" class="forecast-pane is-daily">
+              <div class="section-caption">未来 7 日预报</div>
+              <div id="dailyList" class="daily-list" tabindex="0" aria-label="七日天气列表"></div>
+            </div>
+
+            <div id="indicesPane" class="forecast-pane is-indices">
+              <div id="indicesGrid" class="indices-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 城市搜索与切换浮层 -->
+        <section
+          id="cityPopover"
+          class="popover-panel"
+          role="dialog"
+          aria-label="选择与管理城市"
+          hidden
+        >
+          <div class="popover-head">
+            <span class="popover-title">城市管理</span>
+            <div class="popover-head-actions">
+              <button id="popLocateBtn" class="mini-pill-btn" type="button">IP 定位</button>
+              <button
+                id="cityPopCloseBtn"
+                class="icon-btn is-sm"
+                type="button"
+                aria-label="关闭城市浮层"
+              ></button>
+            </div>
+          </div>
+          <div class="search-row">
+            <input
+              id="citySearchInput"
+              class="text-input"
+              type="search"
+              placeholder="输入省市或区县，如 合肥 / 余杭"
+              maxlength="24"
+              autocomplete="off"
+            />
+          </div>
+          <div id="citySearchHint" class="popover-hint"></div>
+          <div
+            id="citySearchResults"
+            class="city-list-area"
+            tabindex="0"
+            aria-label="搜索结果"
+            hidden
+          ></div>
+          <div class="popover-subtitle">已保存城市（最多 8 个）</div>
+          <div
+            id="savedCitiesList"
+            class="city-list-area"
+            tabindex="0"
+            aria-label="已保存城市"
+          ></div>
+          <div class="popover-subtitle">常用城市</div>
+          <div id="hotCitiesWrap" class="hot-cities-wrap"></div>
+        </section>
+
+        <!-- 设置浮层 -->
+        <section
+          id="settingsPopover"
+          class="popover-panel"
+          role="dialog"
+          aria-label="天气工具设置"
+          hidden
+        >
+          <div class="popover-head">
+            <span class="popover-title">天气设置</span>
+            <button
+              id="settingsCloseBtn"
+              class="icon-btn is-sm"
+              type="button"
+              aria-label="关闭设置"
+            ></button>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-label">外观主题</div>
+            <div class="pill-group" role="group" aria-label="外观主题">
+              <button class="choice-pill" type="button" data-theme-choice="glass-light">
+                浅色磨砂
+              </button>
+              <button class="choice-pill" type="button" data-theme-choice="glass-dark">
+                深色磨砂
+              </button>
+              <button class="choice-pill" type="button" data-theme-choice="paper-warm">暖纸</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-label">自动刷新间隔</div>
+            <div class="pill-group" role="group" aria-label="自动刷新间隔">
+              <button class="choice-pill" type="button" data-interval-choice="15">15分</button>
+              <button class="choice-pill" type="button" data-interval-choice="30">30分</button>
+              <button class="choice-pill" type="button" data-interval-choice="60">1小时</button>
+              <button class="choice-pill" type="button" data-interval-choice="0">手动</button>
+            </div>
+          </div>
+
+          <div class="setting-row-toggle">
+            <span>随天气呈现顶部微光</span>
+            <button id="glowToggleBtn" class="toggle-btn" type="button" aria-pressed="true">
+              开启
+            </button>
+          </div>
+
+          <div class="setting-row-toggle">
+            <span>极简无标题模式</span>
+            <button id="hideHeaderToggleBtn" class="toggle-btn" type="button" aria-pressed="false">
+              关闭
+            </button>
+          </div>
+
+          <div class="setting-block is-grant-box">
+            <div class="grant-row">
+              <div>
+                <div class="setting-label">数据来源与域名权限</div>
+                <div id="grantStatusText" class="grant-status-text">wis.qq.com · 检查中</div>
+              </div>
+              <button id="grantActionBtn" class="mini-pill-btn" type="button">授权</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 预警详情轻浮层 -->
+        <section
+          id="alarmPopover"
+          class="popover-panel is-compact"
+          role="dialog"
+          aria-label="气象预警详情"
+          hidden
+        >
+          <div class="popover-head">
+            <span class="popover-title">气象预警</span>
+            <button
+              id="alarmCloseBtn"
+              class="icon-btn is-sm"
+              type="button"
+              aria-label="关闭预警详情"
+            ></button>
+          </div>
+          <div id="alarmDetailList" class="alarm-detail-list" tabindex="0"></div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

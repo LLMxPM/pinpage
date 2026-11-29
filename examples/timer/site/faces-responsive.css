@@ -1,0 +1,592 @@
+/*
+  文件功能：时间工具三种时钟自适应比例缩放、宽矮横排、极简右上角微控件与三档断点布局规则。
+  说明：通过 container-type: size 实现数字/翻页/表盘/日期同比例缩放；宽矮窗表盘自动切换左盘右字横排。
+*/
+
+/* 时钟主舞台（无嵌套卡片外框，全容器等比例自适应） */
+.clock-canvas {
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding-bottom: clamp(2px, 3cqh, 10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 4cqh, 14px);
+  container-type: size;
+  overflow: hidden;
+}
+
+.clock-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.clock-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(2px, 1.5cqh, 6px);
+  min-width: 0;
+}
+
+.digital-face,
+.flip-face,
+.analog-face {
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.desk-shell[data-style='digital'] .digital-face {
+  display: flex;
+}
+.desk-shell[data-style='flip'] .flip-face {
+  display: flex;
+}
+.desk-shell[data-style='analog'] .analog-face {
+  display: flex;
+}
+
+.desk-shell[data-seconds='false'] .seconds-detail {
+  display: none !important;
+}
+
+.desk-shell[data-date='false'] .clock-calendar {
+  display: none !important;
+}
+
+/* 简约数字时钟 */
+.digital-face {
+  position: relative;
+  align-items: baseline;
+  gap: 0.14em;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif;
+  font-size: clamp(28px, min(33cqw, 56cqh), 124px);
+}
+
+.desk-shell[data-seconds='true'] .digital-face {
+  font-size: clamp(24px, min(27cqw, 52cqh), 104px);
+}
+
+.digital-main-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.08em;
+}
+
+.digital-unit {
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.digital-colon {
+  font-size: 0.84em;
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.digital-seconds {
+  margin-left: 0.14em;
+  font-size: 0.38em;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.digital-period {
+  align-self: flex-start;
+  padding: 0.18em 0.45em;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: clamp(9px, 0.2em, 15px);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* 机械翻页时钟 */
+.flip-face {
+  gap: 0.16em;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif;
+  font-size: clamp(18px, min(23cqw, 46cqh), 88px);
+}
+
+.desk-shell[data-seconds='true'] .flip-face {
+  font-size: clamp(14px, min(15.5cqw, 40cqh), 66px);
+}
+
+.flip-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.85em;
+  padding: 0.22em 0.22em 0.14em;
+  border-radius: 0.26em;
+  background: var(--flip-tile-bg);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.flip-tile::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  height: 1px;
+  background: var(--border-color);
+}
+
+.flip-tile.is-second {
+  min-width: 1.42em;
+}
+
+.flip-digits {
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--text-primary);
+}
+
+.flip-tile.is-second .flip-digits {
+  font-size: 0.72em;
+}
+
+.flip-label {
+  margin-top: 0.12em;
+  font-size: clamp(8px, 0.24em, 12px);
+  color: var(--text-muted);
+}
+
+.flip-colon {
+  font-size: 0.7em;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* 经典 SVG 表盘 */
+.analog-svg {
+  width: clamp(54px, min(82cqw, 68cqh), 320px);
+  height: clamp(54px, min(82cqw, 68cqh), 320px);
+  display: block;
+}
+
+.dial-rim {
+  fill: var(--dial-face);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+
+.dial-tick {
+  stroke: var(--text-muted);
+  stroke-width: 1.2;
+  opacity: 0.65;
+}
+
+.dial-tick.is-major {
+  stroke: var(--text-primary);
+  stroke-width: 2;
+  opacity: 0.9;
+}
+
+.dial-numbers text {
+  fill: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.hand {
+  stroke-linecap: round;
+}
+
+.hour-hand {
+  stroke: var(--text-primary);
+  stroke-width: 4.5;
+}
+
+.minute-hand {
+  stroke: var(--text-primary);
+  stroke-width: 3;
+}
+
+.second-hand {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+
+.dial-pin {
+  fill: var(--accent);
+}
+
+/* 宽矮横排专用时间角标，默认隐藏 */
+.analog-side-row {
+  display: none;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.analog-side-time {
+  display: none;
+  font-size: clamp(18px, min(13cqw, 34cqh), 52px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.desk-shell[data-style='flip'] .analog-side-row {
+  display: inline-flex;
+}
+
+.clock-period-badge {
+  padding: 0.16em 0.55em;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: clamp(9px, min(3.4cqw, 6.8cqh), 14px);
+  font-weight: 600;
+}
+
+/* 日期星期跟随容器缩放（与磨砂底板统一，无白色贴纸边框） */
+.clock-calendar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48em;
+  padding: 0.24em 0.85em;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  border: none;
+  font-size: clamp(11px, min(4.8cqw, 8.5cqh), 20px);
+  line-height: 1.2;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.calendar-sep {
+  width: 0.28em;
+  height: 0.28em;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+/* 宽矮窗（w >= 200 且 w >= h * 1.45）下的模拟表盘自动切换左表盘 + 右数字/日期横排 */
+.desk-shell[data-style='analog'].is-wide-clock .clock-canvas {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 5cqw, 28px);
+  padding-inline: clamp(2px, 2cqw, 10px);
+}
+
+.desk-shell[data-style='analog'].is-wide-clock .clock-visual {
+  flex-shrink: 0;
+}
+
+.desk-shell[data-style='analog'].is-wide-clock .analog-svg {
+  width: clamp(54px, min(88cqh, 44cqw), 260px);
+  height: clamp(54px, min(88cqh, 44cqw), 260px);
+}
+
+.desk-shell[data-style='analog'].is-wide-clock .clock-meta {
+  align-items: flex-start;
+}
+
+.desk-shell[data-style='analog'].is-wide-clock .analog-side-row {
+  display: inline-flex;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.desk-shell[data-style='analog'].is-wide-clock[data-seconds='true'] .clock-canvas {
+  gap: clamp(8px, 3.8cqw, 22px);
+}
+
+.desk-shell[data-style='analog'].is-wide-clock[data-seconds='true'] .analog-svg {
+  width: clamp(50px, min(84cqh, 38cqw), 240px);
+  height: clamp(50px, min(84cqh, 38cqw), 240px);
+}
+
+.desk-shell[data-style='analog'].is-wide-clock[data-seconds='true'] .analog-side-time {
+  font-size: clamp(14px, min(9.2cqw, 28cqh), 40px);
+}
+
+.desk-shell[data-style='analog'].is-wide-clock[data-seconds='true'] .clock-period-badge {
+  padding: 0.12em 0.42em;
+  font-size: clamp(8.5px, min(2.8cqw, 6cqh), 12px);
+}
+
+.desk-shell[data-style='analog'].is-wide-clock .analog-side-time {
+  display: inline;
+}
+
+.desk-shell[data-style='analog'].is-wide-clock .clock-calendar {
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+  font-size: clamp(10px, min(4.5cqw, 10cqh), 18px);
+}
+
+/* 设置弹出面板 */
+.settings-popover {
+  position: absolute;
+  top: 38px;
+  right: 8px;
+  z-index: 45;
+  width: 232px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 46px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: var(--surface-modal);
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  box-shadow: var(--shadow-md);
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.settings-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.seg-btn {
+  padding: 3px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  text-align: center;
+}
+
+.seg-btn:hover {
+  color: var(--text-primary);
+}
+
+.seg-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.toggle-pill {
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  text-align: center;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.toggle-pill.is-wide {
+  grid-column: span 2;
+}
+
+.toggle-pill:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.toggle-pill.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+/* 极简无标题模式：彻底隐藏顶栏，仅在右上角悬停时浮现 2 颗极简小图标 */
+.minimal-corner-actions {
+  display: none;
+}
+
+.desk-shell.is-minimal .desk-header {
+  display: none;
+}
+
+.desk-shell.is-minimal .minimal-corner-actions {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--tab-active-bg);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.desk-shell.is-minimal .minimal-corner-actions .icon-btn {
+  width: 20px;
+  height: 20px;
+}
+
+.desk-shell.is-minimal:hover .minimal-corner-actions,
+.desk-shell.is-minimal:focus-within .minimal-corner-actions,
+.desk-shell.is-minimal.is-settings-open .minimal-corner-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.desk-shell.is-minimal .settings-popover {
+  top: 6px;
+  right: 6px;
+  max-height: calc(100% - 12px);
+}
+
+/* 置顶宽条窗口断点（!isMiniWindow && height <= 185px，如 300x156） */
+.desk-shell.is-short-window .desk-panel {
+  padding: 6px 9px 7px;
+  gap: 4px;
+}
+
+.desk-shell.is-short-window .icon-btn {
+  width: 22px;
+  height: 22px;
+}
+
+.desk-shell.is-short-window .timer-record-line,
+.desk-shell.is-short-window .lap-card {
+  display: none;
+}
+
+.desk-shell.is-short-window .action-btn {
+  height: 25px;
+  padding: 0 11px;
+  font-size: 11.5px;
+}
+
+/* 极简无标题窗口断点（width <= 240px || height <= 120px，如 216x98） */
+.desk-shell.is-mini-window {
+  border-radius: 11px;
+}
+
+.desk-shell.is-mini-window .desk-panel {
+  padding: 5px 8px;
+  gap: 3px;
+  border-radius: 11px;
+}
+
+.desk-shell.is-mini-window .duration-picker-btn,
+.desk-shell.is-mini-window .timer-record-line,
+.desk-shell.is-mini-window .lap-card,
+.desk-shell.is-mini-window #swLapBtn {
+  display: none;
+}
+
+.desk-shell.is-mini-window .big-clock-digits {
+  cursor: pointer;
+}
+
+.desk-shell.is-mini-window:hover .big-clock-digits,
+.desk-shell.is-mini-window:focus-within .big-clock-digits {
+  transform: translateY(-6px);
+}
+
+.desk-shell.is-mini-window .progress-track {
+  width: 68%;
+  height: 2.5px;
+}
+
+.desk-shell.is-mini-window:hover .progress-track,
+.desk-shell.is-mini-window:focus-within .progress-track {
+  opacity: 0.25;
+}
+
+.desk-shell.is-mini-window .action-row {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 12px);
+  z-index: 25;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--tab-active-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  gap: 3px;
+  flex-wrap: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.desk-shell.is-mini-window:hover .action-row,
+.desk-shell.is-mini-window:focus-within .action-row {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.desk-shell.is-mini-window .action-btn {
+  height: 20px;
+  padding: 0 10px;
+  font-size: 10.5px;
+  line-height: 1;
+  border-radius: 999px;
+}
+
+.desk-shell.is-mini-window .settings-popover {
+  top: 4px;
+  right: 4px;
+  width: calc(100% - 8px);
+  max-height: calc(100% - 8px);
+}
