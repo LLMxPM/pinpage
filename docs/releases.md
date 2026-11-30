@@ -8,7 +8,7 @@ PinPage 从 `0.2.0` 起接入 Windows x64 应用内更新。版本清单和安�
 
 本版变更、配置迁移与验收范围见[更新说明](release-notes/0.4.0.md)。发布工作流优先读取 `docs/release-notes/<版本>.md`，并用于 Release 正文与更新清单；未提供该文件时沿用 GitHub 自动生成的说明。根目录 `release-notes.md` 是工作流生成文件，不作为人工维护源。
 
-2026-11-29，[Windows x64 v0.4.0](https://github.com/LLMxPM/pinpage/releases/tag/v0.4.0) 已公开并设为 Latest，标签指向合并提交 `fe8152b)。[发布工作流](https://github.com/LLMxPM/pinpage/actions/runs/46263435167) 已完成签名构建、验签和附件发布。
+2026-11-29，[Windows x64 v0.4.0](https://github.com/LLMxPM/pinpage/releases/tag/v0.4.0) 已公开并设为 Latest，标签指向合并提交 `fe8152b`。[发布工作流](https://github.com/LLMxPM/pinpage/actions/runs/46263435167) 已完成签名构建、验签和附件发布。
 
 从公开 Release 重新下载四项附件后，文件大小和 SHA-256 均与 GitHub 记录一致。安装包与随附校验文件一致，离线验签和版本绑定通过，篡改包和错误版本均被拒绝。固定更新入口返回 `0.4.0`，平台、安装包 URL 和签名与公开附件一致。
 
@@ -133,8 +133,8 @@ https://github.com/LLMxPM/pinpage/releases/latest/download/latest.json
 - [Tauri Update API](https://docs.rs/tauri-plugin-updater/2.14.1/tauri_plugin_updater/struct.Update.html)：下载验签和安装退出行为。
 - [GitHub Release 管理](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)：草稿、附件和正式发布。
 
-## CLI 与技能分发（v0.3.0）
+## CLI 与技能分发
 
-工作区锁文件已迁到仓库根 Cargo.lock，原 --manifest-path src-tauri/Cargo.toml 与 src-tauri/target 产物路径保留。版本脚本同步应用及三个新增 crate，并在 CLI 构建时核对 --version。pnpm release:build 的前置步骤构建 CLI，NSIS 安装钩子将其放在应用旁；CLI 无独立发布附件。技能资源编译内置，按 skillVersion 和最低能力清单管理；技能主版本、次版本与应用一致，补丁号独立递增。pnpm version:check 校验所属系列，version:set 在同系列保留技能补丁号、跨系列重置为新系列的 .0；pnpm check:skill 校验唯一页面技能、内嵌文件集合、自包含引用与示例接入链接。公共规范直接维护在技能参考中，仓库通过 AGENTS.md 和[示例接入文档](examples-development.md)引用。
+工作区锁文件位于仓库根 `Cargo.lock`，原 `--manifest-path src-tauri/Cargo.toml` 与 `src-tauri/target` 产物路径保留。版本脚本同步应用及三个 workspace crate，并在 CLI 构建时核对 `--version`。`pnpm release:build` 的前置步骤构建 CLI，NSIS 安装钩子将其放在应用旁；CLI 无独立发布附件。技能资源编译内置，按 `skillVersion` 和最低能力清单管理；技能主版本、次版本与应用一致，补丁号独立递增。`pnpm version:check` 校验所属系列，`version:set` 在同系列保留技能补丁号、应用跨系列时重置为新系列的 `.0`；`pnpm check:skill` 校验唯一页面技能、内嵌文件集合、自包含引用与示例接入链接。公共规范直接维护在技能参考中，仓库通过 `AGENTS.md` 和[示例接入文档](examples-development.md)引用。
 
-安装器仅提供当前用户 PATH 选项，静默升级不弹新选择，卸载只移除本安装添加的路径和随包 CLI；不修改所有用户 PATH，不自动安装或覆盖用户技能。已生成本地 NSIS 与 updater 签名，独立测试包的静默安装、同版本更新、卸载和用户文件保留已通过；交互式 PATH 选择、真实跨版本升级及代码签名仍需在干净环境验收，不重发或覆盖已公开的 v0.2.0。
+安装器仅提供当前用户 PATH 选项，静默升级不弹新选择，卸载只移除本安装添加的路径和随包 CLI；不修改所有用户 PATH，不自动安装或覆盖用户技能。已生成本地 NSIS 与 updater 签名，独立测试包的静默安装、同版本更新、卸载和用户文件保留已通过；交互式 PATH 选择、真实跨版本升级及代码签名仍需在干净环境验收，不重发或覆盖已公开版本。

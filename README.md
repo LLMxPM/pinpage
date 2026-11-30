@@ -1,65 +1,81 @@
 # PinPage
 
-PinPage turns any web page into an always-visible desktop widget: online pages can float above other windows or be pinned to the desktop, while local HTML files can be imported and run directly—no browser tab, no app packaging.
+PinPage turns any web page or local HTML tool into an always-visible desktop widget: float online pages above other windows or pin them to the desktop, and run local HTML directly with no browser tabs and no app packaging.
 
-PinPage is made for content you want at a glance: timers, dashboards, notes, monitoring pages, and local HTML tools generated with an LLM.
+PinPage is built for content you want at a glance—timers, notes, weather, market watch, folder browsers, system monitors, and local HTML tools generated with an LLM.
+
+[![Latest Release](https://img.shields.io/github/v/release/LLMxPM/pinpage?display_name=tag)](https://github.com/LLMxPM/pinpage/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20macOS%20Experimental-0078D4)](docs/platforms.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![CI](https://github.com/LLMxPM/pinpage/actions/workflows/ci.yml/badge.svg)](https://github.com/LLMxPM/pinpage/actions/workflows/ci.yml)
 
 English | [简体中文](README.zh-CN.md)
 
 ## Screenshots
 
 ![Floating pages over the desktop](docs/screenshots/desktop.jpg)
-_Pages pinned above the desktop, always in view._
+_Pages pinned to the desktop or floating in view—staying unobtrusive and always at hand._
 
 ![Workspace](docs/screenshots/workspace.png)
-_The on-demand workspace: page cards, status, and quick actions._
+_The on-demand workspace: page cards, built-in tool gallery, Agents & CLI entry, and quick actions._
 
 ![Page settings](docs/screenshots/pin-settings.png)
-_Source, window appearance, and size._
+_Page settings: preset quick bar, appearance, size & position, source, and per-page permissions._
 
 ## Highlights
 
-- **Pages above windows, not tabs** — float pages over other apps or pin them to the desktop; set always-on-top and a per-page frame style (system frame, borderless, or rounded borderless). Both borderless styles suppress the system shadow and outline; rounded borderless keeps native corner clipping.
-- **Transparent backgrounds** — allow transparency per page in floating and desktop modes on Windows without reloading its running state. Built-in examples are adapted; other pages must provide transparent backgrounds. See [verification status](docs/acceptance.md).
-- **Any web page or local HTML** — open HTTP/HTTPS addresses or import a folder or single HTML file, including LLM-generated tools that need no deployment or packaging; relative CSS, images, ES modules, and JSON keep working.
-- **Portable page packages** — export an imported page with its localStorage, sessionStorage, IndexedDB, default window layout, and named window presets as a `.pinpage` package and restore it elsewhere. Built-in examples use the same format.
-- **Precise window control** — logical size, absolute desktop coordinates or fixed logical margins from the chosen display’s left/right and top/bottom edges, independent position and size locks, modifier + left-drag for borderless windows, plain right-click for a window menu (per-page opt-out to let the page handle it), and DPI/monitor correction when restoring windows. The drag modifier defaults to Ctrl; choose Shift or Off in settings.
-- **Immediate window settings** — appearance, size, position, and locks apply and save directly, with undo for the last adjustment. Names and sources are saved separately under Content.
-- **One-click window presets & quick docking** — package appearance and size into page presets, with an optional toggle to include relative position (kept optional by default so switching sizes keeps your window in place). Save the current layout from the settings dialog or the window right-click menu ("Save as preset…"), overwrite an existing preset, or jump to any of 9 screen dock positions via the 3×3 quick dock grid in the right-click menu, card menu, and settings dialog without resizing. Imported page packages can still carry a default layout and named preset list.
-- **Quiet by design** — floating pages skip the taskbar; the workspace is created on demand and destroyed on close; the tray keeps windows recoverable.
-- **Optional launch at startup** — enable it in Settings → General; off by default. Start in the tray when signing in to Windows, with page restoration controlled separately.
-- **Security boundaries** — separate WebViews for the workspace and page content, a scoped custom protocol for local files, and no shell or window-management permissions for untrusted pages; read-only folder access is granted per page through a native picker.
-- **Page native capabilities** — content pages can read host info and a shared once-per-second system sample by default. Each page can authorize multiple read-only folder roots, browse them, and run bounded queries for recently created or modified files. Imported pages can also request host-mediated HTTPS access to individually approved domains, including APIs without CORS. On Windows, public requests follow the system proxy by default. LAN services can be approved per page by scheme, private IP address, and port. Changing the source clears folder and network grants. Page packages carry neither grant. Page scripts stay same-origin while HTTPS outbound is allowed. See [architecture notes](docs/architecture.md).
-- **Bilingual UI** — Simplified Chinese and English, or follow the system UI language on Windows; switching does not reload open pages.
-- **GitHub Release updates** — check, download, verify, and install signed updates from this repository; installation requires confirmation. End-to-end Windows upgrade acceptance is pending; see [versioning and updates](docs/releases.md).
-- **Six built-in tools** — time tools (focus timer, clock faces and stopwatch), scratchpad & notes (free scratchpad, tasks and summary notes), desktop weather, market watch, multi-root folder browser, and system monitor. Each creates an independent transparent desktop page with named window layouts; desktop weather and market watch require internet access (weather uses per-page host network grants), and folder access requires per-page authorization.
-- **Market watch** — available in the built-in gallery with intraday charts, local watchlist filtering, display sorting, color conventions, and transparent panels. Failed requests keep cached data; see [data sources and limitations](examples/stocks/README.md).
-- **Measured footprint** — first-round Release sampling measured about 205 / 291 / 377 MiB of private commit memory for 1 / 3 / 5 idle timers across the whole process group. Details are in the [architecture notes](docs/architecture.md).
+- **Always-visible desktop widgets & transparency** — Float pages above other apps (with optional always-on-top) or pin them to the desktop layer. Choose per-page frame styles (system frame, borderless, or 6px native rounded borderless; both borderless modes suppress system shadows and outlines). On Windows, toggle transparent backgrounds per page without reloading running state. Pages stay off the taskbar, the workspace is created on demand and destroyed on close, and the system tray keeps every window recoverable.
+- **Any web page or local HTML, ready to run** — Open HTTP/HTTPS URLs or local dev servers, or import a folder or single HTML file directly. LLM-generated HTML tools run natively with relative CSS, images, ES modules, and JSON intact. Export any imported page—along with its `localStorage`, `sessionStorage`, `IndexedDB`, default layout, and named presets—as a portable `.pinpage` package.
+- **Precise window control, presets & 3×3 quick dock** — Position windows with logical sizes, absolute coordinates, or display-relative logical margins (with DPI and monitor correction on restore), plus independent position and size locks. Window changes apply and save immediately with undo for the last adjustment. Save page-scoped named presets (optionally keeping current window position so layout switches don't jump away), overwrite existing presets, or snap to any of 9 screen anchors via the 3×3 quick dock grid. Move borderless windows with `Ctrl` + left-drag (configurable) and open the window menu with a plain right-click (or hand right-clicks back to the page per window).
+- **AI / Agent workflow for custom tools** — Bundled with `pinpage-cli` and the self-contained `pinpage-pages` skill, accessible from the workspace **Agents & CLI** panel. Once the skill is installed, your AI coding assistant can create, update, configure window presets, inspect logs, capture real desktop screenshots, and export `.pinpage` packages for your custom widgets.
+- **Scoped host capabilities & clear security boundaries** — The workspace and content WebViews are strictly isolated; imported pages run in a `.localhost` secure context with an independent CSP and no shell or window-management privileges. Content pages can read host info and a shared 1-second system sample by default, request per-page read-only access to multiple folder roots and recent-file queries, and make host-mediated HTTPS requests to individually approved public domains (following the Windows system proxy by default) or explicitly approved LAN endpoints (scheme, private IP, and port).
+- **Lightweight native experience** — Supports Simplified Chinese, English, or Windows system language without reloading open pages; optional launch at startup to the tray; signed GitHub Release in-app updates. In first-round Release sampling, 1 / 3 / 5 idle timers used about 205 / 291 / 377 MiB of private commit memory across the process group (see [architecture notes](docs/architecture.md#性能与资源)).
+
+## Built-in desktop tools
+
+The gallery includes six ready-to-use transparent desktop tools, each shipped as a `.pinpage` package with named window presets:
+
+| Tool | What it does | Requirements |
+| --- | --- | --- |
+| **Time Tools** | Focus/break presets, 1–1440 min countdowns, 3 clock faces, stopwatch, daily focus stats | Offline |
+| **Scratchpad & Notes** | Freehand scratchpad, one-click line/selection to to-do or summary notes, search, JSON backup | Offline |
+| **Desktop Weather** | Live weather, alerts, 24h curve, 7-day forecast, indices, city search & first-run IP location | Internet (per-page host grant) |
+| **Market Watch** | Watchlist quotes, intraday charts, filtering, sorting, color conventions & cache ([details](examples/stocks/README.md)) | Internet |
+| **Folder** | Multi-root authorization (up to 16), folder tree, recent activity scan, stars & reveal in Explorer | Per-page folder grant |
+| **System Monitor** | Shared CPU/memory/network/disk sampling, trend waveforms (30s/60s/120s), alerts & volume filter | Host system sample |
 
 ## Quick start
 
-1. Download the Windows installer from [GitHub Releases](../../releases/latest) and install it.
-2. Click "Add page" and enter a web address, import a local page, or add a sample.
-3. Choose Floating window or Pinned to desktop under "Window options", then create the page.
-4. Reopen the workspace from the tray. Right-click a page to open its window menu: switch presets at the top, or choose "Page settings…" to open the manager with that page's settings dialog. Hold Ctrl (default) and left-drag to move a borderless window; change or disable the drag modifier in Settings → Controls.
+### Everyday use
 
-Full instructions live in the [user guide](docs/user-guide.md) (Chinese). To build from source, see [Development and build](docs/development.md).
+1. Download and install the Windows x64 installer from [GitHub Releases](https://github.com/LLMxPM/pinpage/releases/latest).
+2. Click **Add page** to open a web URL, import a local HTML file/folder or `.pinpage` package, or add a built-in tool from the gallery.
+3. Right-click any page to switch window presets, snap via **Dock position**, or open **Page settings…**. Hold `Ctrl` (default) and left-drag to move borderless windows; reopen the workspace anytime from the system tray.
 
-Windows x64 [v0.4.0](https://github.com/LLMxPM/pinpage/releases/tag/v0.4.0) adds six refreshed desktop tools, optional window positions in presets, nine-position docking, per-page network permissions, and support for multiple authorized folders per page. Users on v0.2.0 or later can update in the app. Users on v0.1.0 need to install manually. See the [release notes](docs/release-notes/0.4.0.md) (Chinese).
+### Build custom widgets with an AI assistant
 
-Windows is the fully supported platform. macOS is experimental: default builds expose standard floating windows, while `experimental-macos-drag` enables a fixed Option-drag implementation for community testing. Desktop mode, rounded corners, transparent backgrounds, window locks, and configurable gestures remain unavailable. Both macOS variants passed ARM64 CI checks, tests, and verification bundle builds, and core window flows have been verified on one Apple Silicon Mac; Intel, Retina, multi-display, import/page-package, and gesture-boundary acceptance are still pending. See [Platform support](docs/platforms.md) and [macOS development and verification](docs/macos-development.md) (Chinese).
+1. Click **Agents & CLI** in the workspace toolbar and install the `pinpage-pages` skill to your agent's skills directory (then refresh your agent's skill list or start a new session).
+2. Keep local CLI control enabled and ask your AI assistant to build, install, debug, and package a desktop widget tailored to your workflow.
+
+Full instructions live in the [user guide](docs/user-guide.md) (Chinese). To build from source, see [Development and build](docs/development.md) (Chinese).
+
+## Releases & platform support
+
+- **Latest release ([v0.4.0](https://github.com/LLMxPM/pinpage/releases/tag/v0.4.0))**: Updates the six built-in transparent desktop tools, adds optional window positions in presets, 3×3 quick docking, display-margin positioning, per-page multi-root folder access with recent-file queries, and per-page host network grants (with system proxy and LAN support). Users on v0.2.0 or later can update in-app; users on v0.1.0 need to install manually. See the [v0.4.0 release notes](docs/release-notes/0.4.0.md) (Chinese).
+- **Platforms**: **Windows x64** is the fully supported platform. **macOS** is experimental (standard floating windows by default, with `experimental-macos-drag` for fixed Option-drag testing; desktop mode, rounded corners, transparent backgrounds, locks, and configurable gestures are unavailable). See [Platform support](docs/platforms.md) and [macOS development and verification](docs/macos-development.md) (Chinese).
 
 ## Documentation
 
-- [User guide](docs/user-guide.md) (Chinese) — install, pages, window control, tray, data migration, FAQ.
-- [Architecture and data](docs/architecture.md) (Chinese) — window lifecycle, security boundaries, local copies, page packages, configuration, performance.
-- [Example development and integration](docs/examples-development.md) (Chinese) — examples follow repository `AGENTS.md` and reuse the shared references from the single `pinpage-pages` skill; covers registration, packaging, and verification.
-- [Agent CLI and skill](docs/agent-cli.md) (Chinese) — a dedicated "Agents and CLI" panel in the workspace toolbar; implemented in current source: app-bundled CLI, page updates, named window presets, page package export, desktop screenshots, diagnostics and portable skill management; included in v0.3.0. See the [implementation plan](docs/agent-cli-plan.md) and [acceptance status](docs/acceptance.md).
-- [Development and build](docs/development.md) (Chinese) — environment, checks, packaging, verification instances, and acceptance scripts.
-- [Implementation and acceptance status](docs/acceptance.md) (Chinese) — implementation status, check results, desktop verification records, and pending acceptance.
-- [Platform support](docs/platforms.md) (Chinese) — Windows capabilities, macOS floating-window fallback, and acceptance status.
+- [User guide](docs/user-guide.md) (Chinese) — installation, pages, window control, presets & docking, agent CLI & skill, tray, migration, and FAQ.
+- [Architecture and data](docs/architecture.md) (Chinese) — window lifecycle, security boundaries, local copies, page packages, configuration model, local automation, and memory measurements.
+- [Agent CLI and skill](docs/agent-cli.md) (Chinese) — `pinpage-cli` commands, page install/update, named presets, package export, diagnostics, desktop screenshots, and offline skill management.
+- [Page packages and examples](docs/page-packages.md) (Chinese) — `.pinpage` structure, default layouts, named presets, and CLI packaging workflows.
+- [Example development and integration](docs/examples-development.md) (Chinese) — developing `examples/` with the shared `pinpage-pages` skill references, gallery registration, and verification.
+- [Development and build](docs/development.md) (Chinese) — environment setup, checks, packaging, verification instances, and acceptance scripts.
+- [Implementation and acceptance status](docs/acceptance.md) (Chinese) — implemented features, automated checks, desktop test records, and pending verification.
+- [Platform support](docs/platforms.md) (Chinese) — Windows vs. macOS capability matrix, config fallbacks, and acceptance boundaries.
 - [macOS development and verification](docs/macos-development.md) (Chinese) — setup, default and experimental builds, CI artifacts, and community test reports.
-- [Versioning and updates](docs/releases.md) (Chinese) — version scripts, signed builds, GitHub Release publishing, and update behavior.
+- [Versioning and updates](docs/releases.md) (Chinese) — version scripts, signed builds, GitHub Release publishing, and updater behavior.
 
 ## License
 

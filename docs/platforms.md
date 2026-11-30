@@ -14,6 +14,8 @@ PinPage 以 Windows x64 为完整支持与发布平台。macOS 为社区协助�
 | 修饰键拖动 | 支持 | `experimental-macos-drag` 提供固定 Option 拖动，默认关闭；触控板按压拖动实机通过，物理鼠标与手势边界待验收 | 不支持 |
 | 窗口原生右键菜单、可配置手势 | 支持 | 不支持 | 不支持 |
 | 工作台、托盘、导入、示例、页面包 | 支持 | 工作台与托盘实机通过；导入、示例、页面包未实机验收 | 未构建验收 |
+| 页面原生能力（系统采样 / 多根目录只读 / 逐页宿主网络与系统代理） | 支持（含系统代理） | 保留源码与非代理回退，未实机验收 | 未构建验收 |
+| 本机智能体 CLI（页面管理、诊断与桌面截图） | 随安装包分发 | 仅保留帮助与离线技能模块源码，不支持管道/诊断/桌面截图 | 同 macOS |
 | 简体中文 / 英文 | 支持；可跟随系统语言 | 支持手动切换（未实机验收）；跟随系统回退中文 | 同 macOS |
 | 应用内更新 | 支持；仅 Windows x64 正式构建 | 不支持 | 不支持 |
 | 开机自启（登录后启动到托盘） | 已实现，验收范围见[当前状态](acceptance.md) | 不支持 | 不支持 |
@@ -26,13 +28,14 @@ Rust 在快照中下发 `capabilities`，前端所有窗口入口只使用这一
 | 字段 | 含义 |
 | --- | --- |
 | `desktopMode` | 是否支持桌面模式 |
+| `systemProxy` | 是否支持公网请求跟随系统代理 |
 | `rounded` | 是否支持无边框圆角 |
 | `transparentBackground` | 是否支持内容页背景透明 |
 | `positionLock` / `sizeLock` | 是否支持独立的位置锁和大小锁 |
 | `windowGestures` | 是否提供手势修饰键设置 |
 | `dragModifier` | 平台固定的原生拖动修饰键；`null` 表示没有原生手势 |
 
-- Windows 全部为 `true`，`dragModifier` 为 `alt`。
+- Windows 全部布尔能力均为 `true`（含 `systemProxy`）；`windowGestures` 为 `true`（由用户配置 Ctrl / Shift / 关闭，默认 Ctrl），`dragModifier` 保留兼容字段值 `alt`。
 - macOS 默认全部为 `false`，`dragModifier` 为 `null`；启用 `experimental-macos-drag` 后只有 `dragModifier` 变为 `option`，`windowGestures` 仍为 `false`，不开放修饰键设置。
 - 其他平台全部为 `false`，`dragModifier` 为 `null`，不会继承 macOS 的实验能力。
 - `platform::validate_pin` 与 `platform::validate_preset` 在窗口创建、应用、预设写入和会话恢复时做最终校验；`platform::apply` 是窗口属性的唯一应用入口。
@@ -100,8 +103,8 @@ Rust 在快照中下发 `capabilities`，前端所有窗口入口只使用这一
 4. 配置对应的 bundle target 与 CI 任务；只有实际支持更新时才接入该平台的更新清单。
 5. 以明确关闭未实现能力为前提，先验收基础窗口，再按能力逐项扩展；记录证据后更新平台矩阵和[当前状态与验收](acceptance.md)。
 
-## CLI、诊断与桌面采集（v0.3.0）
+## CLI、诊断与桌面采集
 
-Windows x64 已实现命名管道控制、按页 WebView2 诊断和 Desktop Duplication。当前已实测普通 SDR、单屏 125% DPI 的页面安装更新、三种边框及透明 0/1 桌面图；其他 DPI、混合／多屏、旋转、锁屏、HDR 和特殊远程会话尚未验收。遮挡保留在画面中，不自动断言无遮挡。
+Windows x64 已实现命名管道控制、按页 WebView2 诊断和 Desktop Duplication。当前已实测普通 SDR、单屏 125% DPI 的页面安装更新、三种边框、透明 0/1 与不透明桌面子窗口的真实桌面采集；其他 DPI、混合／多屏、旋转、锁屏、HDR 和特殊远程会话尚未验收。遮挡保留在画面中，不自动断言无遮挡。
 
 非 Windows 保留帮助、版本和离线 skill 模块源码，管道、页面桌面截图与诊断明确不支持；workspace 编译与测试由 macOS CI 覆盖，但不向 `.app` 安装 Windows CLI 资源。能力探测与页面 host_info 分开，编译有采集代码不代表当前会话可采集。

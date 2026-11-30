@@ -86,9 +86,9 @@ macOS 的 `experimental-macos-drag` 使用 AppKit 应用内左键事件监视器
 
 | 模型 | 主要字段 |
 | --- | --- |
-| `AppSettings` | `schemaVersion`、`locale`、`gestureModifier`、`restoreSession`、页面配置列表 |
-| `PinConfig` | `id`、名称、`source`、`enabled`、浮动/桌面模式、尺寸与位置、`scale`、置顶、边框、圆角、`transparentBackground`、位置锁、大小锁、`preset`（当前匹配的预设）、`presets`（本页预设列表）、`folderRoots`（有序文件夹授权列表，物理路径仅原生层可见） |
-| `WindowPreset` | 归属单个页面的自定义预设：ID、名称与外观几何字段，位置以 `fx`/`fy` 归一化比例保存 |
+| `Settings` | `schemaVersion`、`locale`、`gestureModifier`、`restoreSession`、`followSystemProxy`、`localControl`、`automationClients`、`siteCommits`、`pins` |
+| `PinConfig` | `id`、名称、`source`、`enabled`、浮动/桌面模式、尺寸与位置、`placement`（目标屏幕与逻辑边距）、`scale`、置顶、边框、圆角、`transparentBackground`、位置锁、大小锁、`pageContextMenu`、`preset`（当前匹配的预设）、`presets`（本页预设列表）、`folderRoots`（有序文件夹授权列表，物理路径仅原生层可见）、`netGrants`（逐页宿主网络授权列表） |
+| `WindowPreset` | 归属单个页面的自定义预设：ID、名称与外观几何字段、`applyPosition`（是否应用位置）、`fullscreen`，位置以 `fx`/`fy` 归一化比例保存 |
 | `PageSource` | URL 来源，或导入页面的相对入口 |
 | `PinRuntime` | 原生窗口标签、加载状态、当前地址、可见状态、最近错误 |
 
@@ -141,13 +141,13 @@ macOS 的 `experimental-macos-drag` 使用 AppKit 应用内左键事件监视器
 
 ## 当前边界
 
-- 首版发布与完整窗口能力仍以 Windows 为目标平台，同时使用 1～5 个轻量页面。macOS 的默认与显式 Option 拖动实验构建已通过 ARM64 CI 检查、测试及验证包构建，核心窗口流程已在一台 Apple Silicon Mac 上实机通过，Intel、Retina、多显示器与手势边界仍待验收；桌面嵌入、圆角和几何锁未开放，不能视为完整支持。能力矩阵与验收状态见[平台支持](platforms.md)。
-- 独占全屏、系统安全桌面等场景不在首版保证范围内；普通桌面窗口上方的置顶行为是首版目标。
+- 正式发布与完整窗口能力仍以 Windows x64 为目标平台，同时使用 1～5 个轻量页面。macOS 的默认与显式 Option 拖动实验构建已通过 ARM64 CI 检查、测试及验证包构建，核心窗口流程已在一台 Apple Silicon Mac 上实机通过，Intel、Retina、多显示器与手势边界仍待验收；桌面嵌入、圆角和几何锁未开放，不能视为完整支持。能力矩阵与验收状态见[平台支持](platforms.md)。
+- 独占全屏、系统安全桌面等场景不在当前保证范围内；普通桌面窗口上方的置顶行为是核心目标。
 - 新窗口链接交给默认浏览器，依赖应用内弹窗的登录流程需要按站点验证。
 - 100%、150%、200% DPI、多显示器组合、连续缩放与安装卸载等场景的验收状态见[当前状态与验收](acceptance.md)。
-- 页面能力层当前只提供 L0 环境信息与 L1 文件夹只读；写入、删除、事件推送、通知与剪贴板不在现有契约内。授权选择器模态、内容页 CSP 响应头与 capability 来源匹配的实机验收状态见[当前状态与验收](acceptance.md)。
+- 页面能力层当前提供 L0 环境信息与共享系统采样、L1 多根目录文件夹只读（`folderRead: 3`）以及逐页受控宿主网络请求（`netFetch: 2`，支持公网系统代理与局域网精准白名单）；写入、删除、事件推送、通知与剪贴板不在现有契约内。授权选择器模态、内容页 CSP 响应头与 capability 来源匹配的实机验收状态见[当前状态与验收](acceptance.md)。
 
-## 本机自动化（未发布）
+## 本机自动化
 
 `crates/pinpage-protocol` 定义独立版本协议、长度前缀及 1 MiB 控制消息；`crates/pinpage-cli` 为短生命周期控制台和 DXGI 桌面采集器；`crates/pinpage-skills` 为 CLI 与工作台共用的离线技能管理器。工作台保留 ensure_manager 校验，内容页 capability 与 CSP 不放宽，无 MCP、外部 CDP 端口或任意脚本执行方法。
 

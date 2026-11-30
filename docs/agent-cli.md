@@ -1,6 +1,6 @@
 # 智能体 CLI 与公开 skill
 
-v0.3.0 随 Windows 安装包分发本机 CLI，提供页面安装更新、命名窗口预设、页面包导出、桌面截图、按页诊断与离线 skill 管理。v0.2.0 安装包不包含这些新增能力。实测范围与发布前待办见[当前状态与验收](acceptance.md)，原始设计见[实施规划](agent-cli-plan.md)。
+PinPage 随 Windows 安装包分发本机 CLI（`pinpage-cli.exe`），提供页面安装更新、命名窗口预设、页面包导出、桌面截图、按页诊断与离线 skill 管理。实测范围与验收边界见[当前状态与验收](acceptance.md)，原始设计见[实施规划](agent-cli-plan.md)。
 
 ## 获取与连接
 
@@ -30,15 +30,15 @@ pinpage-cli --json pages update $pageId --source ./site --entry index.html --exp
 
 `pages install` 接受目录、单 HTML、`.pinpage`，或互斥的 `--url https://...`。多个根级 HTML 需指定入口。默认开启，可用 `--closed` 仅保存；首次包安装默认导入命名预设并应用随包默认布局；`--import-package-presets false` 和 `--apply-package-preset false` 分别控制两者。同一 client key 和相同内容返回现有页面；不同内容返回冲突，删除页面时才移除对应映射。
 
-`pages update` 只用于导入页，保留 ID、名称、窗口、预设、enabled 和同源持久存储；忽略包内默认布局与存储快照，清除文件夹授权。预设默认 `--presets keep`，包来源可显式 `merge` 或 `replace`；合并按 ID 追加，同 ID 不同内容报冲突，替换可清空列表，两者都不应用当前窗口。更新重新导航，JS 内存会丢失；sessionStorage 只在原 WebView 生命周期内延续，不保证关闭重开。页面应持久保存高价值编辑和计时截止时间。
+`pages update` 只用于导入页，保留 ID、名称、窗口、预设、enabled 和同源持久存储；忽略包内默认布局与存储快照，清除文件夹与网络授权。预设默认 `--presets keep`，包来源可显式 `merge` 或 `replace`；合并按 ID 追加，同 ID 不同内容报冲突，替换可清空列表，两者都不应用当前窗口。更新重新导航，JS 内存会丢失；sessionStorage 只在原 WebView 生命周期内延续，不保证关闭重开。页面应持久保存高价值编辑和计时截止时间。
 
-`pages list/inspect/open/close/reload/focus` 分别查询、开启、关闭、刷新副本和显示找回；关闭保留记录，CLI 不提供删除。`window set <id>` 只合并出现的字段，支持逻辑尺寸、物理位置、模式、边框、透明、置顶和独立锁定；布尔值必须显式传 true/false。
+`pages list/inspect/open/close/reload/focus` 分别查询、开启、关闭、刷新副本和显示找回；`pages inspect` 同时返回 `folderRoots` 与 `netGrants` 的只读摘要，关闭保留记录，CLI 不提供删除。`window set <id>` 只合并出现的字段，支持逻辑尺寸、物理位置、模式、边框、透明、置顶和独立锁定；布尔值必须显式传 true/false。
 
 变更可用 `--no-wait` 先取得 operationId，再 `operations inspect <id>`。超时或 Ctrl+C 不回滚已提交修改。失败响应中的 `committed: true` 表示内容已经保存，应修复同一页面。操作保留 100 项、15 分钟；`pages wait <id> --load-id <id>` 绑定本次导航，不会把新导航当作旧导航成功。
 
 ## 命名窗口预设与页面包导出
 
-`doctor` 的能力表新增 `windowPresets: 1` 和 `pageExport: 1`，调用前先探测，不根据应用版本猜测。`window presets list <页面 ID>` 返回页内有序模板、当前匹配标记和修订；`put --id <稳定 ID> --file <JSON>` 创建或更新，`save --id <ID> --name <名称>` 捕获当前窗口，`apply <页面 ID> <预设 ID>` 应用，`delete <页面 ID> <预设 ID>` 删除模板。所有预设变更都必须提供最新 `--expected-revision` 和 `--expected-instance`；创建、编辑和删除不改变当前窗口，应用不导航、不改变页面开关。
+`doctor` 的能力表提供 `windowPresets: 1` 和 `pageExport: 1`，调用前先探测，不根据应用版本猜测。`window presets list <页面 ID>` 返回页内有序模板、当前匹配标记和修订；`put --id <稳定 ID> --file <JSON>` 创建或更新，`save --id <ID> --name <名称> [--apply-position true|false]` 捕获当前窗口（省略 `--apply-position` 时默认为 `true`，设为 `false` 可保存不绑定位置的形态预设），`apply <页面 ID> <预设 ID>` 应用，`delete <页面 ID> <预设 ID>` 删除模板。所有预设变更都必须提供最新 `--expected-revision` 和 `--expected-instance`；创建、编辑和删除不改变当前窗口，应用不导航、不改变页面开关。
 
 `pages export <页面 ID> --out ./工具.pinpage` 导出完整站点、当前默认布局和命名模板，默认不采集个人存储，关闭页也可导出。显式 `--with-data true` 要求页面开启；检查 `withData` 和 `dataBytes`，超时仍可能只导出站点与窗口配置。结果包含 `presetCount`。目标父目录必须已存在，文件为应用数据目录外的 `.pinpage`，默认不覆盖，显式 `--overwrite` 才替换。完整预设 JSON、工作流和失败恢复见随包 [CLI 手册](../skills/pinpage-pages/references/cli.md#命名窗口预设)。
 
@@ -48,7 +48,7 @@ pinpage-cli --json pages update $pageId --source ./site --entry index.html --exp
 
 日志不收集请求正文、Cookie、Authorization 或全部存储；URL 去除凭据、查询和片段。console 文本仍可能包含用户数据，不自动上传。每页最多 1000 条／2 MiB，单条最多 16 KiB，分页提示丢弃与游标缺口。
 
-`screenshot <页面 ID> --load-id <加载 ID> --out ./preview.png` 采集真实桌面，包含原生外框和遮挡；默认留白 32 物理像素、稳定等待 300ms，可用 `--padding`、`--settle-ms`、`--metadata-out` 调整。默认拒绝隐藏／最小化页面；显式 `--bring-to-front` 会显示页面并保持原模式。先 `monitors` 再 `screenshot --monitor <ID> --out ...` 可在应用未启动时截屏。
+`screenshot <页面 ID> --load-id <加载 ID> --out ./preview.png` 采集真实桌面，同时支持浮动窗口与桌面模式窗口（含不透明桌面子窗口与透明桌面窗口），包含原生外框和遮挡；默认留白 32 物理像素、稳定等待 300ms，可用 `--padding`、`--settle-ms`、`--metadata-out` 调整。默认拒绝隐藏／最小化页面；显式 `--bring-to-front` 会显示页面并保持原模式。先 `monitors` 再 `screenshot --monitor <ID> --out ...` 可在应用未启动时截屏。
 
 采集使用 Desktop Duplication，不用 WebView 离屏图替代；图片与元数据关联实例、页面、修订、加载代次、物理范围及显示器。默认不覆盖，需显式 `--overwrite`。截图必须实际打开检查；截图成功不等于鼠标交互、透明命中、混合 DPI 或长期稳定性通过。
 
@@ -56,7 +56,7 @@ pinpage-cli --json pages update $pageId --source ./site --entry index.html --exp
 
 工作台顶栏的「智能体与 CLI」面板集中展示内置版本、用户目录版本、技能目录和 CLI 路径，并分组提供用户目录安装更新、其他目录安装更新与版本查询、目录／ZIP 导出。
 
-当前源码内置技能版本为 `0.3.0`。技能与应用保持主版本、次版本一致（当前为 `0.3.x`），补丁号可独立递增；最低 CLI 能力仍由清单声明。按任务分层组织：
+当前源码内置技能版本为 `0.4.0`。技能与应用保持主版本、次版本一致（当前为 `0.4.x`），补丁号可独立递增；最低 CLI 能力仍由清单声明。按任务分层组织：
 
 | 文件                                                                   | 职责                                                                            |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
